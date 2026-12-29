@@ -17,7 +17,7 @@ export default function RequestEditorPage() {
   const [rawContent, setRawContent] = useState('');
   const [sourceType, setSourceType] = useState('email');
   const [formError, setFormError] = useState('');
-  const [workflowMsg, setWorkflowMsg] = useState('');
+  const [workflowResult, setWorkflowResult] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -53,10 +53,8 @@ export default function RequestEditorPage() {
 
   const handleRunWorkflow = async () => {
     const res = await projectService.runWorkflow(projectId);
-    setWorkflowMsg(
-      `Orchestrator status: ${res.data.status} (Gemini configured: ${res.data.gemini.configured})`
-    );
-    addToast('Orchestrator workflow triggered.', 'info');
+    setWorkflowResult(res.data);
+    addToast('Orchestrator placeholder pipeline executed.', 'info');
   };
 
   return (
@@ -73,9 +71,21 @@ export default function RequestEditorPage() {
         </Button>
       </div>
 
-      {workflowMsg && (
-        <div className="mb-4 rounded-xl bg-teal-500/10 border border-teal-500/30 px-4 py-3 text-xs font-semibold text-navy-900">
-          {workflowMsg}
+      {workflowResult && (
+        <div className="mb-4 rounded-xl bg-teal-500/10 border border-teal-500/30 p-4 text-xs text-navy-900 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+            <span>
+              Orchestrator Status: {workflowResult.status} (Stage: {workflowResult.workflow_stage})
+            </span>
+            <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+              AI Analysis Pending Implementation
+            </span>
+          </div>
+          {workflowResult.executed_agents?.length > 0 && (
+            <p className="text-navy-700">
+              Pipeline connected: {workflowResult.executed_agents.join(' → ')}
+            </p>
+          )}
         </div>
       )}
 

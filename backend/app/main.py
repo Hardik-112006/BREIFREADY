@@ -32,6 +32,7 @@ from routes import (
     scenarios as api_scenarios,
     scope as api_scope,
     users as api_users,
+    workflow as api_workflow,
 )
 
 settings = get_settings()
@@ -89,6 +90,7 @@ def create_application() -> FastAPI:
         api_scope.router,
         api_briefs.router,
         api_approvals.router,
+        api_workflow.router,
     ):
         app.include_router(router)
 

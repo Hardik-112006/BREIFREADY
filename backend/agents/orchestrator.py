@@ -3,6 +3,13 @@
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from agents.questions import QuestionsAgent, QuestionsInput
+from agents.reality_check import RealityCheckAgent, RealityCheckInput
+from agents.requirement import RequirementAgent, RequirementInput
+from agents.scenarios import ScenariosAgent, ScenariosInput
+from agents.scope_guard import ScopeGuardAgent, ScopeGuardInput
+from agents.validation import ValidationAgent, ValidationInput
+
 
 @dataclass
 class OrchestratorInput:
@@ -37,13 +44,18 @@ class OrchestratorAgent:
 
         TODO:
             - Validate incoming request payload and persist initial workflow state.
-            - Delegate execution to coordinate_agents().
+            - Replace placeholder stage outputs with real Gemini-backed analysis.
         """
+        coordinated = self.coordinate_agents(payload.project_id, payload.raw_request)
         return OrchestratorOutput(
             project_id=payload.project_id,
-            workflow_stage="initialized",
-            executed_agents=[],
-            summary={"note": "Orchestrator placeholder - AI pipeline not yet implemented."},
+            workflow_stage="placeholder_completed",
+            executed_agents=coordinated["executed_agents"],
+            summary={
+                "ai_implemented": False,
+                "note": "Placeholder pipeline executed. AI reasoning is pending implementation.",
+                "stages": coordinated["stages"],
+            },
             status="placeholder",
         )
 
@@ -51,13 +63,41 @@ class OrchestratorAgent:
         """Manage execution order across Requirement, Validation, Questions, Scenarios, RealityCheck, and ScopeGuard.
 
         TODO:
-            - Execute RequirementAgent -> ValidationAgent -> QuestionsAgent -> ScenariosAgent -> RealityCheckAgent.
-            - Pass outputs sequentially and collect structured artifacts.
+            - Pass real extracted entities between stages once AI pipelines are implemented.
         """
+        req_out = RequirementAgent().extract_requirements(
+            RequirementInput(project_id=project_id, raw_request=raw_request)
+        )
+        val_out = ValidationAgent().validate_evidence(
+            ValidationInput(project_id=project_id, raw_request=raw_request)
+        )
+        q_out = QuestionsAgent().generate_questions(QuestionsInput(project_id=project_id))
+        sc_out = ScenariosAgent().generate_scenarios(
+            ScenariosInput(project_id=project_id, project_summary=raw_request[:200])
+        )
+        rc_out = RealityCheckAgent().suggest_tradeoffs(RealityCheckInput(project_id=project_id))
+        sg_out = ScopeGuardAgent().detect_scope_changes(ScopeGuardInput(project_id=project_id))
+
+        stages = {
+            "requirement_intelligence": req_out.status,
+            "evidence_validation": val_out.status,
+            "smart_questions": q_out.status,
+            "scenario_stress": sc_out.status,
+            "reality_check": rc_out.status,
+            "scope_guard": sg_out.status,
+        }
         return {
             "project_id": project_id,
             "input_length": len(raw_request),
-            "executed_agents": [],
+            "executed_agents": [
+                "RequirementAgent",
+                "ValidationAgent",
+                "QuestionsAgent",
+                "ScenariosAgent",
+                "RealityCheckAgent",
+                "ScopeGuardAgent",
+            ],
+            "stages": stages,
             "status": "placeholder",
         }
 
