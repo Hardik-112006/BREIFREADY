@@ -1,0 +1,20 @@
+# Private project documents
+*.docx
+*.pdf
+
+# Secrets and local data
+.env
+.env.*
+*.db
+*.sqlite3
+*.log
+
+# Local tooling and build output
+.git
+.github
+.venv
+__pycache__
+.pytest_cache
+node_modules
+dist
+backend/tests

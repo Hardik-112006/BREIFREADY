@@ -1,6 +1,7 @@
 """Application settings loaded from environment variables."""
 
 from functools import lru_cache
+from importlib.util import find_spec
 from pathlib import Path
 from typing import List
 
@@ -44,6 +45,19 @@ class Settings(BaseSettings):
     def cors_origins_list(self) -> List[str]:
         """Parse comma-separated CORS origins into a clean list."""
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def select_postgres_driver(cls, value: str) -> str:
+        """Name the installed driver, because SQLAlchemy's default differs between versions.
+
+        Hosting providers hand out plain postgres:// or postgresql:// URLs.
+        """
+        scheme, separator, rest = value.partition("://")
+        if separator and scheme in ("postgres", "postgresql"):
+            driver = "psycopg2" if find_spec("psycopg2") else "psycopg"
+            return f"postgresql+{driver}://{rest}"
+        return value
 
     @field_validator("ACCESS_TOKEN_EXPIRE_MINUTES")
     @classmethod
