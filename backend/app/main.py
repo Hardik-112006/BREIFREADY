@@ -18,6 +18,21 @@ from app.api.routers import (
 )
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
+from middleware.request_context import RequestContextMiddleware
+from routes import (
+    approvals as api_approvals,
+    auth as api_auth,
+    briefs as api_briefs,
+    evidence as api_evidence,
+    feasibility as api_feasibility,
+    projects as api_projects,
+    questions as api_questions,
+    requirements as api_requirements,
+    requests as api_requests,
+    scenarios as api_scenarios,
+    scope as api_scope,
+    users as api_users,
+)
 
 settings = get_settings()
 
@@ -35,6 +50,7 @@ def create_application() -> FastAPI:
         redoc_url="/redoc",
     )
 
+    app.add_middleware(RequestContextMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins_list,
@@ -45,6 +61,7 @@ def create_application() -> FastAPI:
 
     register_exception_handlers(app)
 
+    # Versioned /api/v1/* routes
     prefix = settings.API_V1_PREFIX
     app.include_router(auth.router, prefix=prefix)
     app.include_router(projects.router, prefix=prefix)
@@ -57,6 +74,23 @@ def create_application() -> FastAPI:
     app.include_router(briefs.router, prefix=prefix)
     app.include_router(approvals.router, prefix=prefix)
     app.include_router(workflow.router, prefix=prefix)
+
+    # Resource-oriented /api/* routes
+    for router in (
+        api_auth.router,
+        api_users.router,
+        api_projects.router,
+        api_requests.router,
+        api_requirements.router,
+        api_evidence.router,
+        api_questions.router,
+        api_scenarios.router,
+        api_feasibility.router,
+        api_scope.router,
+        api_briefs.router,
+        api_approvals.router,
+    ):
+        app.include_router(router)
 
     @app.get("/health", tags=["Health"])
     def health_check() -> dict[str, str]:
