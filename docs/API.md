@@ -8,7 +8,7 @@ Every endpoint is available under `/api`. The frontend uses `/api/v1`. Send `Aut
 
 | Service | Purpose | Needed? | Where to put it |
 |---|---|---|---|
-| Google Gemini API | Requirements, follow-up questions, scenarios, trade-offs | Needed for AI. Without it, built-in rules are used | `GEMINI_API_KEY`, `GEMINI_MODEL` |
+| Google Gemini API | Requirements, follow-up questions, scenarios, trade-offs | Needed for AI. Without it, built-in rules are used | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` (used when the main model is busy) |
 | PostgreSQL | Stores everything | Yes in production | `DATABASE_URL` |
 | Resend | Email links and approvals | Optional, not built yet | `RESEND_API_KEY` |
 | Google OAuth 2.0 | Google sign-in | Optional, not built yet | `GOOGLE_CLIENT_ID` |

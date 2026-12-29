@@ -28,6 +28,8 @@ class Settings(BaseSettings):
 
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.8-flash"
+    # Used when GEMINI_MODEL is overloaded or unavailable. Empty turns it off.
+    GEMINI_FALLBACK_MODEL: str = "gemini-3.5-flash-lite"
     GEMINI_TIMEOUT_SECONDS: int = 60
 
     # Used for advisory estimates only. The rate is in the same currency as the client's budget.
