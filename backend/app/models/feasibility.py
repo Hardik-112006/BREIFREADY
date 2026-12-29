@@ -34,6 +34,9 @@ class FeasibilityAssessment(TimestampMixin, Base):
     risk_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     recommendations: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(50), default="draft", nullable=False)
+    origin: Mapped[str] = mapped_column(
+        String(20), default="manual", server_default="manual", nullable=False
+    )  # manual | analysis (analysis rows are replaced when the analysis is re-run)
 
     project: Mapped["Project"] = relationship(
         "Project", back_populates="feasibility_assessments"

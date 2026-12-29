@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { Play, Plus } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
 import StatusBadge from '../components/ui/StatusBadge';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
+import { errorMessage, sourceMessage } from '../services/analysisService';
 import { projectService } from '../services/projectService';
 import { validateRequired } from '../utils/validators';
 
@@ -18,6 +19,7 @@ export default function RequestEditorPage() {
   const [sourceType, setSourceType] = useState('email');
   const [formError, setFormError] = useState('');
   const [workflowResult, setWorkflowResult] = useState(null);
+  const [running, setRunning] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -52,9 +54,17 @@ export default function RequestEditorPage() {
   };
 
   const handleRunWorkflow = async () => {
-    const res = await projectService.runWorkflow(projectId);
-    setWorkflowResult(res.data);
-    addToast('Orchestrator placeholder pipeline executed.', 'info');
+    setRunning(true);
+    try {
+      const res = await projectService.runWorkflow(projectId);
+      setWorkflowResult(res.data);
+      addToast('Analysis finished and a brief was created.');
+      load();
+    } catch (err) {
+      addToast(errorMessage(err, 'The analysis failed. Try again.'), 'error');
+    } finally {
+      setRunning(false);
+    }
   };
 
   return (
@@ -63,29 +73,25 @@ export default function RequestEditorPage() {
         <div>
           <h1 className="text-2xl font-extrabold text-navy-900">Request Editor</h1>
           <p className="text-sm text-navy-700/70">
-            Paste client messages or project emails and trigger the Orchestrator pipeline.
+            Paste client messages or emails. They are analyzed together with the discovery answers.
           </p>
         </div>
-        <Button variant="accent" onClick={handleRunWorkflow}>
-          <Play className="h-4 w-4" /> Run Orchestrator
+        <Button variant="accent" onClick={handleRunWorkflow} disabled={running}>
+          <Play className="h-4 w-4" /> {running ? 'Analyzing...' : 'Analyze and create brief'}
         </Button>
       </div>
 
       {workflowResult && (
         <div className="mb-4 rounded-xl bg-teal-500/10 border border-teal-500/30 p-4 text-xs text-navy-900 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
-            <span>
-              Orchestrator Status: {workflowResult.status} (Stage: {workflowResult.workflow_stage})
-            </span>
-            <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900">
-              AI Analysis Pending Implementation
-            </span>
-          </div>
-          {workflowResult.executed_agents?.length > 0 && (
-            <p className="text-navy-700">
-              Pipeline connected: {workflowResult.executed_agents.join(' → ')}
-            </p>
-          )}
+          <p className="font-bold">
+            {workflowResult.summary.counts.confirmed} confirmed, {workflowResult.summary.counts.unclear}{' '}
+            unclear, {workflowResult.summary.counts.missing} missing requirements
+          </p>
+          <p className="text-navy-700">{sourceMessage(workflowResult.summary)}</p>
+          <p className="flex gap-4 font-semibold text-teal-700">
+            <Link to={`/projects/${projectId}/requirements`}>View requirements</Link>
+            <Link to={`/projects/${projectId}/brief`}>Open the brief</Link>
+          </p>
         </div>
       )}
 

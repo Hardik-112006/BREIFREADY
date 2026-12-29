@@ -38,5 +38,6 @@ class EvidenceRead(BaseModel):
     has_contradiction: bool
     validation_notes: Optional[str] = None
     status: str
+    origin: str
     created_at: datetime
     updated_at: datetime

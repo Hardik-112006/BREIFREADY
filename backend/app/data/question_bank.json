@@ -1,0 +1,4472 @@
+{
+ "version": "1.0",
+ "source": "BriefReady 120 Conditional Client Discovery Questions",
+ "sets": [
+  {
+   "id": "S01",
+   "title": "Business, problem & success",
+   "when": "Ask every client.",
+   "questions": [
+    {
+     "id": "S01Q01",
+     "text": "What does your business or organisation offer, and who usually needs it?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Products to buy"
+      },
+      {
+       "key": "b",
+       "label": "Services to book or request"
+      },
+      {
+       "key": "c",
+       "label": "Information, education or community"
+      },
+      {
+       "key": "d",
+       "label": "Something else"
+      }
+     ],
+     "guidance": "Continue to Q2 for every answer; use the selected category to interpret later questions.",
+     "topic": "Business offer",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "In one line, what do you offer and to whom?",
+      "options": [
+       "a",
+       "b",
+       "c",
+       "d"
+      ]
+     }
+    },
+    {
+     "id": "S01Q02",
+     "text": "What is the main problem you want this website or app to solve?",
+     "options": [
+      {
+       "key": "a",
+       "label": "People cannot find or understand us"
+      },
+      {
+       "key": "b",
+       "label": "Manual work takes too much time"
+      },
+      {
+       "key": "c",
+       "label": "Enquiries, orders or bookings get missed"
+      },
+      {
+       "key": "d",
+       "label": "We need a new digital product or service"
+      }
+     ],
+     "guidance": "Continue to Q3. Do not suggest a solution before understanding the problem.",
+     "topic": "Main problem",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S01Q03",
+     "text": "How is this problem handled today?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Phone calls or WhatsApp"
+      },
+      {
+       "key": "b",
+       "label": "Paper, registers or spreadsheets"
+      },
+      {
+       "key": "c",
+       "label": "An existing website or app"
+      },
+      {
+       "key": "d",
+       "label": "A mix of tools / no consistent process"
+      }
+     ],
+     "guidance": "Continue to Q4. If an existing system is selected, flag it for the migration questions in Set 8 and Set 12.",
+     "topic": "Current handling",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S01Q04",
+     "text": "Who experiences this problem most directly?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Potential customers / visitors"
+      },
+      {
+       "key": "b",
+       "label": "Existing customers"
+      },
+      {
+       "key": "c",
+       "label": "Employees / internal team"
+      },
+      {
+       "key": "d",
+       "label": "Several of these groups"
+      }
+     ],
+     "guidance": "Continue to Q5; use this answer to identify the primary user journey.",
+     "topic": "Who is affected",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S01Q05",
+     "text": "What is the single most important outcome you expect after launch?",
+     "options": [
+      {
+       "key": "a",
+       "label": "More enquiries or customers"
+      },
+      {
+       "key": "b",
+       "label": "More completed orders or bookings"
+      },
+      {
+       "key": "c",
+       "label": "Less manual work and fewer errors"
+      },
+      {
+       "key": "d",
+       "label": "Better access to information or services"
+      }
+     ],
+     "guidance": "Continue to Q6. The selected outcome becomes the primary success measure.",
+     "topic": "Primary outcome",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S01Q06",
+     "text": "How would you measure that outcome in the first six months?",
+     "options": [
+      {
+       "key": "a",
+       "label": "A target number of leads / enquiries"
+      },
+      {
+       "key": "b",
+       "label": "A target number of sales / bookings"
+      },
+      {
+       "key": "c",
+       "label": "Time saved or fewer errors"
+      },
+      {
+       "key": "d",
+       "label": "A defined usage or engagement target"
+      }
+     ],
+     "guidance": "Continue to Q7. Ask for a numeric target or a measurable indicator; do not accept only 'make it successful'.",
+     "topic": "Success measure",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "What number or measurable indicator are you aiming for?",
+      "options": [
+       "a",
+       "b",
+       "c",
+       "d"
+      ]
+     }
+    },
+    {
+     "id": "S01Q07",
+     "text": "Which audience should the first version primarily serve?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Local customers"
+      },
+      {
+       "key": "b",
+       "label": "Customers across India"
+      },
+      {
+       "key": "c",
+       "label": "International customers"
+      },
+      {
+       "key": "d",
+       "label": "A defined internal or member group"
+      }
+     ],
+     "guidance": "Continue to Q8. If the audience is internal/member-only, make that clear in the access and login sets.",
+     "topic": "Target audience",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S01Q08",
+     "text": "Is there a particular event or business change driving this project?",
+     "options": [
+      {
+       "key": "a",
+       "label": "New business launch"
+      },
+      {
+       "key": "b",
+       "label": "Replacing an inefficient process"
+      },
+      {
+       "key": "c",
+       "label": "Seasonal campaign / upcoming event"
+      },
+      {
+       "key": "d",
+       "label": "No fixed trigger"
+      }
+     ],
+     "guidance": "Continue to Q9. If event-driven, capture the event date and work backwards in Set 11.",
+     "topic": "Project trigger",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "Which event or change, and when?",
+      "options": [
+       "a",
+       "c"
+      ]
+     }
+    },
+    {
+     "id": "S01Q09",
+     "text": "What would make you say the project has failed, even if the website/app is live?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Users cannot complete the main task"
+      },
+      {
+       "key": "b",
+       "label": "The team still has to do the same manual work"
+      },
+      {
+       "key": "c",
+       "label": "It does not produce the expected business result"
+      },
+      {
+       "key": "d",
+       "label": "It is unreliable or difficult to maintain"
+      }
+     ],
+     "guidance": "Continue to Q10; record this as a risk or acceptance concern.",
+     "topic": "Failure criteria",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S01Q10",
+     "text": "Which outcome matters most if we have to prioritise one for the first release?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Solve the main problem reliably"
+      },
+      {
+       "key": "b",
+       "label": "Launch as early as possible"
+      },
+      {
+       "key": "c",
+       "label": "Stay within a strict budget"
+      },
+      {
+       "key": "d",
+       "label": "Include the widest feature set"
+      }
+     ],
+     "guidance": "End Set 1. Carry this priority into scope, timeline and Must/Later decisions.",
+     "topic": "Release priority",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    }
+   ],
+   "entry_if": null
+  },
+  {
+   "id": "S02",
+   "title": "Users, roles & access",
+   "when": "Ask every client; some answers may be 'no login'.",
+   "questions": [
+    {
+     "id": "S02Q01",
+     "text": "Who will use the product?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Public visitors only"
+      },
+      {
+       "key": "b",
+       "label": "Customers with accounts"
+      },
+      {
+       "key": "c",
+       "label": "Staff / internal team"
+      },
+      {
+       "key": "d",
+       "label": "Public users and staff"
+      }
+     ],
+     "guidance": "If public visitors only: go to Q3. Otherwise ask Q2.",
+     "topic": "Users",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S02Q02",
+     "text": "Who should be able to sign in?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Customers / members"
+      },
+      {
+       "key": "b",
+       "label": "Staff / employees"
+      },
+      {
+       "key": "c",
+       "label": "Administrators / owners"
+      },
+      {
+       "key": "d",
+       "label": "More than one of these groups"
+      }
+     ],
+     "guidance": "Continue to Q3. Record each role in the client's language; do not ask them to choose an authentication technology.",
+     "topic": "Sign-in roles",
+     "multi": false,
+     "ask_if": {
+      "q": "S02Q01",
+      "in": [
+       "b",
+       "c",
+       "d",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S02Q03",
+     "text": "Can visitors complete the main task without creating an account?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, no account should be needed"
+      },
+      {
+       "key": "b",
+       "label": "No, an account is required"
+      },
+      {
+       "key": "c",
+       "label": "Only some actions require an account"
+      },
+      {
+       "key": "d",
+       "label": "Not sure; recommend the simplest safe journey",
+       "unsure": true
+      }
+     ],
+     "guidance": "If 'no account' or 'some actions': go to Q4. If account required: also capture the reason, then Q4.",
+     "topic": "Guest access",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    },
+    {
+     "id": "S02Q04",
+     "text": "Who creates or approves new accounts?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Users register themselves"
+      },
+      {
+       "key": "b",
+       "label": "An administrator invites or creates accounts"
+      },
+      {
+       "key": "c",
+       "label": "Staff verify requests before access"
+      },
+      {
+       "key": "d",
+       "label": "No registration is needed"
+      }
+     ],
+     "guidance": "If no registration: skip Q5 and Q6, go to Q7. Otherwise ask Q5.",
+     "topic": "Account creation",
+     "multi": false,
+     "ask_if": {
+      "any": [
+       {
+        "q": "S02Q01",
+        "not_in": [
+         "a"
+        ]
+       },
+       {
+        "q": "S02Q03",
+        "not_in": [
+         "a"
+        ]
+       }
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S02Q05",
+     "text": "What information must a new user provide to join?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Name and contact details only"
+      },
+      {
+       "key": "b",
+       "label": "Business / organisation details"
+      },
+      {
+       "key": "c",
+       "label": "A membership, student or employee identifier"
+      },
+      {
+       "key": "d",
+       "label": "Other project-specific information"
+      }
+     ],
+     "guidance": "Continue to Q6. Ask only for information needed for the stated purpose.",
+     "topic": "Sign-up information",
+     "multi": true,
+     "ask_if": {
+      "q": "S02Q04",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "Which other information?",
+      "options": [
+       "d"
+      ]
+     }
+    },
+    {
+     "id": "S02Q06",
+     "text": "Does someone need to verify a user's identity or eligibility before access?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, every account"
+      },
+      {
+       "key": "b",
+       "label": "Only selected roles or users"
+      },
+      {
+       "key": "c",
+       "label": "No verification needed"
+      },
+      {
+       "key": "d",
+       "label": "Not sure",
+       "unsure": true
+      }
+     ],
+     "guidance": "If yes: capture who verifies and what evidence is checked; then Q7. If no: go to Q7.",
+     "topic": "Identity verification",
+     "multi": false,
+     "ask_if": {
+      "q": "S02Q04",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": {
+      "type": "text",
+      "prompt": "Who verifies, and what do they check?",
+      "options": [
+       "a",
+       "b"
+      ]
+     }
+    },
+    {
+     "id": "S02Q07",
+     "text": "What should each role be allowed to do?",
+     "options": [
+      {
+       "key": "a",
+       "label": "View information only"
+      },
+      {
+       "key": "b",
+       "label": "Create or submit records"
+      },
+      {
+       "key": "c",
+       "label": "Edit or manage assigned records"
+      },
+      {
+       "key": "d",
+       "label": "Manage users, settings or all records"
+      }
+     ],
+     "guidance": "Continue to Q8. If multiple roles exist, collect permissions role by role; never assume all staff have equal access.",
+     "topic": "Role permissions",
+     "multi": true,
+     "ask_if": {
+      "any": [
+       {
+        "q": "S02Q01",
+        "not_in": [
+         "a"
+        ]
+       },
+       {
+        "q": "S02Q03",
+        "not_in": [
+         "a"
+        ]
+       }
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "List what each role may do, role by role.",
+      "options": [
+       "b",
+       "c",
+       "d"
+      ]
+     }
+    },
+    {
+     "id": "S02Q08",
+     "text": "Should users see only their own records or also other people's records?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Only their own"
+      },
+      {
+       "key": "b",
+       "label": "Records assigned to them"
+      },
+      {
+       "key": "c",
+       "label": "Records within their team / group"
+      },
+      {
+       "key": "d",
+       "label": "All records, for authorised staff"
+      }
+     ],
+     "guidance": "Continue to Q9. If personal or sensitive records exist, flag privacy and access rules for Set 8.",
+     "topic": "Record visibility",
+     "multi": false,
+     "ask_if": {
+      "any": [
+       {
+        "q": "S02Q01",
+        "not_in": [
+         "a"
+        ]
+       },
+       {
+        "q": "S02Q03",
+        "not_in": [
+         "a"
+        ]
+       }
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S02Q09",
+     "text": "What should happen when a user forgets their password?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Self-service reset by email"
+      },
+      {
+       "key": "b",
+       "label": "Reset link or code by phone"
+      },
+      {
+       "key": "c",
+       "label": "Administrator handles the reset"
+      },
+      {
+       "key": "d",
+       "label": "No password-based login"
+      }
+     ],
+     "guidance": "If no password login: skip Q10 and end set. Otherwise ask Q10.",
+     "topic": "Password recovery",
+     "multi": false,
+     "ask_if": {
+      "any": [
+       {
+        "q": "S02Q01",
+        "not_in": [
+         "a"
+        ]
+       },
+       {
+        "q": "S02Q03",
+        "not_in": [
+         "a"
+        ]
+       }
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S02Q10",
+     "text": "Should an administrator be able to suspend or remove a user's access?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, immediately when needed"
+      },
+      {
+       "key": "b",
+       "label": "Yes, but keep the user's past records"
+      },
+      {
+       "key": "c",
+       "label": "No, access should remain active"
+      },
+      {
+       "key": "d",
+       "label": "Not applicable"
+      }
+     ],
+     "guidance": "End Set 2. If account access is required, carry reset, verification and suspension requirements into scope.",
+     "topic": "Access suspension",
+     "multi": false,
+     "ask_if": {
+      "q": "S02Q09",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    }
+   ],
+   "entry_if": null
+  },
+  {
+   "id": "S03",
+   "title": "Current process & user journey",
+   "when": "Ask every client.",
+   "questions": [
+    {
+     "id": "S03Q01",
+     "text": "Please walk me through what a customer does from first discovering you to completing the main task.",
+     "options": [
+      {
+       "key": "a",
+       "label": "Finds information, then contacts us"
+      },
+      {
+       "key": "b",
+       "label": "Selects an item/service and submits a request"
+      },
+      {
+       "key": "c",
+       "label": "Books a date/time"
+      },
+      {
+       "key": "d",
+       "label": "Signs in and uses an ongoing service"
+      }
+     ],
+     "guidance": "Continue to Q2. Ask for the real current steps, not an imagined ideal flow.",
+     "topic": "Customer journey",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S03Q02",
+     "text": "At which step do people most often get confused, delayed or drop off?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Finding the right information"
+      },
+      {
+       "key": "b",
+       "label": "Providing details / filling a form"
+      },
+      {
+       "key": "c",
+       "label": "Payment or confirmation"
+      },
+      {
+       "key": "d",
+       "label": "Follow-up after submitting"
+      }
+     ],
+     "guidance": "Continue to Q3. If the client says 'nowhere', ask what evidence supports that.",
+     "topic": "Friction point",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S03Q03",
+     "text": "What information do you need from a person to handle their request correctly?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Contact details only"
+      },
+      {
+       "key": "b",
+       "label": "Details about the requested product/service"
+      },
+      {
+       "key": "c",
+       "label": "Date, location or availability details"
+      },
+      {
+       "key": "d",
+       "label": "Different details depending on request type"
+      }
+     ],
+     "guidance": "Continue to Q4. Record actual fields in business language; avoid asking for technical field names.",
+     "topic": "Request information",
+     "multi": true,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S03Q04",
+     "text": "After a user submits a request, what should happen next?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Show an on-screen confirmation"
+      },
+      {
+       "key": "b",
+       "label": "A staff member reviews and responds"
+      },
+      {
+       "key": "c",
+       "label": "The request is automatically accepted"
+      },
+      {
+       "key": "d",
+       "label": "The user chooses or pays for the next step"
+      }
+     ],
+     "guidance": "If staff review: ask Q5. If automatic or user-led: go to Q6.",
+     "topic": "After submission",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S03Q05",
+     "text": "If staff review a request, what decision can they make?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Approve or reject"
+      },
+      {
+       "key": "b",
+       "label": "Approve, reject or ask for more information"
+      },
+      {
+       "key": "c",
+       "label": "Assign it to another staff member"
+      },
+      {
+       "key": "d",
+       "label": "No staff review is required"
+      }
+     ],
+     "guidance": "If no review: skip Q6 and go to Q7. Otherwise ask Q6.",
+     "topic": "Staff decisions",
+     "multi": false,
+     "ask_if": {
+      "q": "S03Q04",
+      "in": [
+       "b"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S03Q06",
+     "text": "What should the user be told when the request changes after submission?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Only when it is approved or rejected"
+      },
+      {
+       "key": "b",
+       "label": "At every important status change"
+      },
+      {
+       "key": "c",
+       "label": "Only when the user checks manually"
+      },
+      {
+       "key": "d",
+       "label": "No updates are needed"
+      }
+     ],
+     "guidance": "Continue to Q7. If updates are needed, carry this to Set 9 messaging.",
+     "topic": "Status updates",
+     "multi": false,
+     "ask_if": {
+      "q": "S03Q05",
+      "not_in": [
+       "d"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S03Q07",
+     "text": "Can a user change or cancel a request after submitting it?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, any time before completion"
+      },
+      {
+       "key": "b",
+       "label": "Yes, but only within a time limit"
+      },
+      {
+       "key": "c",
+       "label": "They must contact staff"
+      },
+      {
+       "key": "d",
+       "label": "No changes or cancellations"
+      }
+     ],
+     "guidance": "If yes/time limit: ask Q8. Otherwise skip Q8 and go to Q9.",
+     "topic": "Changes and cancellations",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S03Q08",
+     "text": "What rule should decide whether a change or cancellation is allowed?",
+     "options": [
+      {
+       "key": "a",
+       "label": "A fixed time window"
+      },
+      {
+       "key": "b",
+       "label": "The request's current status"
+      },
+      {
+       "key": "c",
+       "label": "Staff approval"
+      },
+      {
+       "key": "d",
+       "label": "Different rules for different services"
+      }
+     ],
+     "guidance": "Continue to Q9. Ask for the actual time/status rule; do not invent policy.",
+     "topic": "Change rule",
+     "multi": false,
+     "ask_if": {
+      "q": "S03Q07",
+      "in": [
+       "a",
+       "b"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "What is the actual time or status rule?",
+      "options": [
+       "a",
+       "b",
+       "d"
+      ]
+     }
+    },
+    {
+     "id": "S03Q09",
+     "text": "What should happen if the user does not complete the process?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Save progress and let them return"
+      },
+      {
+       "key": "b",
+       "label": "Send a reminder"
+      },
+      {
+       "key": "c",
+       "label": "Keep it as an incomplete request"
+      },
+      {
+       "key": "d",
+       "label": "No special handling"
+      }
+     ],
+     "guidance": "Continue to Q10. Ask only if incomplete journeys are relevant to the main task.",
+     "topic": "Incomplete requests",
+     "multi": false,
+     "ask_if": {
+      "not": {
+       "all": [
+        {
+         "q": "S03Q01",
+         "in": [
+          "a"
+         ]
+        },
+        {
+         "q": "S03Q03",
+         "in": [
+          "a"
+         ]
+        }
+       ]
+      }
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S03Q10",
+     "text": "What is the most important journey we should test from beginning to end before launch?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Visitor discovers and contacts us"
+      },
+      {
+       "key": "b",
+       "label": "Customer submits and tracks a request"
+      },
+      {
+       "key": "c",
+       "label": "Customer completes a purchase / booking"
+      },
+      {
+       "key": "d",
+       "label": "Staff processes and closes a record"
+      }
+     ],
+     "guidance": "End Set 3. This becomes a primary acceptance-test journey.",
+     "topic": "Key acceptance journey",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    }
+   ],
+   "entry_if": null
+  },
+  {
+   "id": "S04",
+   "title": "Core functionality & release priority",
+   "when": "Ask every client.",
+   "questions": [
+    {
+     "id": "S04Q01",
+     "text": "Which main action must the product support at launch?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Show information about the business"
+      },
+      {
+       "key": "b",
+       "label": "Collect enquiries or requests"
+      },
+      {
+       "key": "c",
+       "label": "Sell products / take orders"
+      },
+      {
+       "key": "d",
+       "label": "Let users book or use a service"
+      }
+     ],
+     "guidance": "If information only: go to Q2, then skip transaction-specific questions in Sets 5 and 6. Otherwise continue to Q2.",
+     "topic": "Main launch action",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S04Q02",
+     "text": "Which supporting capability is essential to that main action?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Search or browse information"
+      },
+      {
+       "key": "b",
+       "label": "Submit a form / upload details"
+      },
+      {
+       "key": "c",
+       "label": "Track status or progress"
+      },
+      {
+       "key": "d",
+       "label": "No extra capability; one clear action is enough",
+       "exclusive": true
+      }
+     ],
+     "guidance": "Continue to Q3. Keep only capabilities connected to the stated goal.",
+     "topic": "Supporting capability",
+     "multi": true,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S04Q03",
+     "text": "Do users need to save work and return later?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, save drafts"
+      },
+      {
+       "key": "b",
+       "label": "No, complete in one session"
+      },
+      {
+       "key": "c",
+       "label": "Only signed-in users need this"
+      },
+      {
+       "key": "d",
+       "label": "Not sure",
+       "unsure": true
+      }
+     ],
+     "guidance": "If drafts or signed-in users: ask Q4. If not: skip Q4 and go to Q5.",
+     "topic": "Save and resume",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    },
+    {
+     "id": "S04Q04",
+     "text": "What should happen to an unfinished submission?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Keep it as a draft"
+      },
+      {
+       "key": "b",
+       "label": "Delete it after a defined period"
+      },
+      {
+       "key": "c",
+       "label": "Keep it until the user completes it"
+      },
+      {
+       "key": "d",
+       "label": "No unfinished submissions are possible"
+      }
+     ],
+     "guidance": "Continue to Q5. If deletion is selected, capture the period and communicate it to users.",
+     "topic": "Unfinished submissions",
+     "multi": false,
+     "ask_if": {
+      "q": "S04Q03",
+      "in": [
+       "a",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "After how long should it be deleted?",
+      "options": [
+       "b"
+      ]
+     }
+    },
+    {
+     "id": "S04Q05",
+     "text": "Which features are essential on the first launch day?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Only the main journey"
+      },
+      {
+       "key": "b",
+       "label": "Main journey plus basic admin controls"
+      },
+      {
+       "key": "c",
+       "label": "Main journey plus notifications and reports"
+      },
+      {
+       "key": "d",
+       "label": "A broader set of features is mandatory"
+      }
+     ],
+     "guidance": "Continue to Q6. Mark each named feature Must or Later.",
+     "topic": "Launch-day features",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S04Q06",
+     "text": "Which useful feature can safely wait until a later phase?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Advanced reports / analytics"
+      },
+      {
+       "key": "b",
+       "label": "Automation or integrations"
+      },
+      {
+       "key": "c",
+       "label": "Extra user roles / dashboards"
+      },
+      {
+       "key": "d",
+       "label": "No known later feature",
+       "exclusive": true
+      }
+     ],
+     "guidance": "Continue to Q7. Record later items separately; do not silently include them in launch scope.",
+     "topic": "Later-phase features",
+     "multi": true,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S04Q07",
+     "text": "Does the product need different workflows for different kinds of requests or users?",
+     "options": [
+      {
+       "key": "a",
+       "label": "No, one common workflow"
+      },
+      {
+       "key": "b",
+       "label": "Yes, a few clearly different workflows"
+      },
+      {
+       "key": "c",
+       "label": "Yes, many configurable workflows"
+      },
+      {
+       "key": "d",
+       "label": "Not sure",
+       "unsure": true
+      }
+     ],
+     "guidance": "If yes: ask Q8. If no: skip Q8 and go to Q9.",
+     "topic": "Workflow variations",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    },
+    {
+     "id": "S04Q08",
+     "text": "What makes those workflows different?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Different information to collect"
+      },
+      {
+       "key": "b",
+       "label": "Different approval steps"
+      },
+      {
+       "key": "c",
+       "label": "Different people responsible"
+      },
+      {
+       "key": "d",
+       "label": "Different pricing, timing or rules"
+      }
+     ],
+     "guidance": "Continue to Q9. Ask for one real example of each distinct workflow.",
+     "topic": "Workflow differences",
+     "multi": true,
+     "ask_if": {
+      "q": "S04Q07",
+      "in": [
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "Give one real example of each workflow.",
+      "options": [
+       "a",
+       "b",
+       "c",
+       "d"
+      ]
+     }
+    },
+    {
+     "id": "S04Q09",
+     "text": "What should staff be able to manage without contacting the developer?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Text, images and basic page content"
+      },
+      {
+       "key": "b",
+       "label": "Requests, orders or bookings"
+      },
+      {
+       "key": "c",
+       "label": "Users, roles and permissions"
+      },
+      {
+       "key": "d",
+       "label": "Only view information; developer handles changes",
+       "exclusive": true
+      }
+     ],
+     "guidance": "Continue to Q10. Use this to define admin controls and training.",
+     "topic": "Staff-managed content",
+     "multi": true,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S04Q10",
+     "text": "If time or budget forces a reduction, what must never be removed?",
+     "options": [
+      {
+       "key": "a",
+       "label": "The primary user task"
+      },
+      {
+       "key": "b",
+       "label": "Safety, privacy or access controls"
+      },
+      {
+       "key": "c",
+       "label": "Essential payment / booking accuracy"
+      },
+      {
+       "key": "d",
+       "label": "A required launch date or compliance item"
+      }
+     ],
+     "guidance": "End Set 4. Confirm Must/Later list with the client before estimating.",
+     "topic": "Must-keep item",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    }
+   ],
+   "entry_if": null
+  },
+  {
+   "id": "S05",
+   "title": "Online sales, orders & payments",
+   "when": "Ask only if products, paid services or online transactions are in scope.",
+   "questions": [
+    {
+     "id": "S05Q01",
+     "text": "Will users pay for something through this product?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, pay online before fulfilment"
+      },
+      {
+       "key": "b",
+       "label": "Yes, pay a deposit or advance"
+      },
+      {
+       "key": "c",
+       "label": "No, pay offline / in person"
+      },
+      {
+       "key": "d",
+       "label": "No payment is part of this project"
+      }
+     ],
+     "guidance": "If no payment: skip Q2-Q8 and go to Q9 only if order/enquiry handling exists; otherwise end Set 5. If any yes: ask Q2.",
+     "topic": "Payment",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S05Q02",
+     "text": "What is being purchased?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Fixed-price products"
+      },
+      {
+       "key": "b",
+       "label": "Services with a fixed price"
+      },
+      {
+       "key": "c",
+       "label": "Custom quote / variable-price work"
+      },
+      {
+       "key": "d",
+       "label": "A mix of these"
+      }
+     ],
+     "guidance": "Continue to Q3. If custom quote, do not assume checkout can happen immediately.",
+     "topic": "What is purchased",
+     "multi": false,
+     "ask_if": {
+      "q": "S05Q01",
+      "in": [
+       "a",
+       "b",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S05Q03",
+     "text": "How should customers pay?",
+     "options": [
+      {
+       "key": "a",
+       "label": "UPI / QR / UPI Intent"
+      },
+      {
+       "key": "b",
+       "label": "Debit or credit cards"
+      },
+      {
+       "key": "c",
+       "label": "Net banking / wallets"
+      },
+      {
+       "key": "d",
+       "label": "More than one method"
+      }
+     ],
+     "guidance": "Continue to Q4. Capture preferred methods; freelancer checks gateway feasibility and availability.",
+     "topic": "Payment methods",
+     "multi": false,
+     "ask_if": {
+      "q": "S05Q01",
+      "in": [
+       "a",
+       "b",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S05Q04",
+     "text": "When should payment happen?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Full amount before order is accepted"
+      },
+      {
+       "key": "b",
+       "label": "Advance now, remaining amount later"
+      },
+      {
+       "key": "c",
+       "label": "After service / delivery"
+      },
+      {
+       "key": "d",
+       "label": "Customer chooses from allowed options"
+      }
+     ],
+     "guidance": "Continue to Q5. If split or later payment, ask how the outstanding amount is tracked.",
+     "topic": "Payment timing",
+     "multi": false,
+     "ask_if": {
+      "q": "S05Q01",
+      "in": [
+       "a",
+       "b",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S05Q05",
+     "text": "What should the customer see if payment succeeds?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Order confirmation and reference number"
+      },
+      {
+       "key": "b",
+       "label": "Receipt / invoice"
+      },
+      {
+       "key": "c",
+       "label": "Next steps and expected fulfilment"
+      },
+      {
+       "key": "d",
+       "label": "All of these"
+      }
+     ],
+     "guidance": "Continue to Q6. The system must verify payment server-side; do not treat a browser success screen as proof.",
+     "topic": "Payment success",
+     "multi": false,
+     "ask_if": {
+      "q": "S05Q01",
+      "in": [
+       "a",
+       "b",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S05Q06",
+     "text": "What should happen if payment fails or is interrupted?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Let the customer retry"
+      },
+      {
+       "key": "b",
+       "label": "Keep the order pending until verified"
+      },
+      {
+       "key": "c",
+       "label": "Allow another payment method"
+      },
+      {
+       "key": "d",
+       "label": "Ask staff to resolve it"
+      }
+     ],
+     "guidance": "Continue to Q7. Capture how duplicate attempts should be handled.",
+     "topic": "Payment failure",
+     "multi": false,
+     "ask_if": {
+      "q": "S05Q01",
+      "in": [
+       "a",
+       "b",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S05Q07",
+     "text": "Can a customer cancel an order or request a refund?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, under a defined policy"
+      },
+      {
+       "key": "b",
+       "label": "Only before processing starts"
+      },
+      {
+       "key": "c",
+       "label": "Staff decides case by case"
+      },
+      {
+       "key": "d",
+       "label": "No cancellation / refund through the product"
+      }
+     ],
+     "guidance": "If yes or staff-decided: ask Q8. Otherwise go to Q9.",
+     "topic": "Order cancellation and refunds",
+     "multi": false,
+     "ask_if": {
+      "q": "S05Q01",
+      "in": [
+       "a",
+       "b",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S05Q08",
+     "text": "What refund rule should apply?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Full refund within a time window"
+      },
+      {
+       "key": "b",
+       "label": "Partial refund based on status"
+      },
+      {
+       "key": "c",
+       "label": "Manual review and approval"
+      },
+      {
+       "key": "d",
+       "label": "Different rules by product / service"
+      }
+     ],
+     "guidance": "Continue to Q9. Ask for the written policy; do not create commercial terms on the client's behalf.",
+     "topic": "Refund rule",
+     "multi": false,
+     "ask_if": {
+      "q": "S05Q07",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "State your refund policy in your own words.",
+      "options": [
+       "a",
+       "b",
+       "d"
+      ]
+     }
+    },
+    {
+     "id": "S05Q09",
+     "text": "Do staff need to manage stock, availability or order status?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Stock quantity must be tracked"
+      },
+      {
+       "key": "b",
+       "label": "Items can simply be available / unavailable"
+      },
+      {
+       "key": "c",
+       "label": "Only order status is needed"
+      },
+      {
+       "key": "d",
+       "label": "No staff-side order management"
+      }
+     ],
+     "guidance": "If stock or availability: ask Q10. If not: end Set 5.",
+     "topic": "Stock and order management",
+     "multi": false,
+     "ask_if": {
+      "any": [
+       {
+        "q": "S05Q01",
+        "in": [
+         "a",
+         "b",
+         "other"
+        ]
+       },
+       {
+        "q": "S04Q01",
+        "in": [
+         "b",
+         "c"
+        ]
+       }
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S05Q10",
+     "text": "What should happen when an item is unavailable or stock runs out?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Hide it from customers"
+      },
+      {
+       "key": "b",
+       "label": "Show it as unavailable"
+      },
+      {
+       "key": "c",
+       "label": "Allow back-order / waitlist"
+      },
+      {
+       "key": "d",
+       "label": "Staff decides case by case"
+      }
+     ],
+     "guidance": "End Set 5. Record stock rules and test that overselling cannot occur.",
+     "topic": "Out-of-stock handling",
+     "multi": false,
+     "ask_if": {
+      "q": "S05Q09",
+      "in": [
+       "a",
+       "b"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    }
+   ],
+   "entry_if": {
+    "q": "S04Q01",
+    "not_in": [
+     "a"
+    ]
+   }
+  },
+  {
+   "id": "S06",
+   "title": "Bookings, appointments & service delivery",
+   "when": "Ask only if users need to reserve a time, slot, resource or service.",
+   "questions": [
+    {
+     "id": "S06Q00",
+     "text": "Do people need to reserve a date, time, slot, person or resource?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes"
+      },
+      {
+       "key": "b",
+       "label": "No"
+      }
+     ],
+     "guidance": "Screening question: decides whether this set applies.",
+     "topic": "Booking needed",
+     "multi": false,
+     "ask_if": {
+      "all": [
+       {
+        "q": "S04Q01",
+        "not_in": [
+         "a"
+        ]
+       },
+       {
+        "q": "S03Q01",
+        "not_in": [
+         "c"
+        ]
+       }
+      ]
+     },
+     "gate": true,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S06Q01",
+     "text": "What is being booked?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Appointment with a person"
+      },
+      {
+       "key": "b",
+       "label": "A time slot for a service or class"
+      },
+      {
+       "key": "c",
+       "label": "A room, venue or physical resource"
+      },
+      {
+       "key": "d",
+       "label": "A delivery / visit window"
+      }
+     ],
+     "guidance": "Continue to Q2. Identify the resource whose availability must be protected.",
+     "topic": "Booking type",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S06Q02",
+     "text": "Who should be able to create a booking?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Public visitors"
+      },
+      {
+       "key": "b",
+       "label": "Signed-in customers / members"
+      },
+      {
+       "key": "c",
+       "label": "Staff create bookings for customers"
+      },
+      {
+       "key": "d",
+       "label": "Both customers and staff"
+      }
+     ],
+     "guidance": "Continue to Q3. If login is needed, also follow Set 2.",
+     "topic": "Who can book",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S06Q03",
+     "text": "How should users choose availability?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Choose from available dates and times"
+      },
+      {
+       "key": "b",
+       "label": "Request a preferred time for approval"
+      },
+      {
+       "key": "c",
+       "label": "Choose a date; staff assigns the time"
+      },
+      {
+       "key": "d",
+       "label": "Staff creates the schedule"
+      }
+     ],
+     "guidance": "Continue to Q4. If staff assigns time, do not ask customers to select slots.",
+     "topic": "Choosing availability",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S06Q04",
+     "text": "How long is one booking?",
+     "options": [
+      {
+       "key": "a",
+       "label": "One fixed duration"
+      },
+      {
+       "key": "b",
+       "label": "Different durations by service"
+      },
+      {
+       "key": "c",
+       "label": "Customer chooses a duration"
+      },
+      {
+       "key": "d",
+       "label": "No time slot; date-only reservation"
+      }
+     ],
+     "guidance": "Continue to Q5. Ask for durations only for the services that need them.",
+     "topic": "Booking duration",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "How long is each booking?",
+      "options": [
+       "a",
+       "b"
+      ]
+     }
+    },
+    {
+     "id": "S06Q05",
+     "text": "How many bookings can be accepted for the same slot?",
+     "options": [
+      {
+       "key": "a",
+       "label": "One booking only"
+      },
+      {
+       "key": "b",
+       "label": "A fixed number of people"
+      },
+      {
+       "key": "c",
+       "label": "Depends on staff / resource capacity"
+      },
+      {
+       "key": "d",
+       "label": "No capacity limit"
+      }
+     ],
+     "guidance": "Continue to Q6. If capacity exists, capture the number or rule for each resource.",
+     "topic": "Slot capacity",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "What is the number or rule?",
+      "options": [
+       "b",
+       "c"
+      ]
+     }
+    },
+    {
+     "id": "S06Q06",
+     "text": "What should happen if two people try to book the last available slot?",
+     "options": [
+      {
+       "key": "a",
+       "label": "First confirmed booking gets it"
+      },
+      {
+       "key": "b",
+       "label": "Hold the slot briefly during checkout"
+      },
+      {
+       "key": "c",
+       "label": "Staff reviews competing requests"
+      },
+      {
+       "key": "d",
+       "label": "Allow a waitlist"
+      }
+     ],
+     "guidance": "Continue to Q7. The system must prevent accidental double-booking.",
+     "topic": "Last-slot conflict",
+     "multi": false,
+     "ask_if": {
+      "q": "S06Q05",
+      "not_in": [
+       "d"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S06Q07",
+     "text": "Can customers reschedule or cancel?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, until a defined cutoff"
+      },
+      {
+       "key": "b",
+       "label": "Yes, but staff must approve"
+      },
+      {
+       "key": "c",
+       "label": "No, they must contact us"
+      },
+      {
+       "key": "d",
+       "label": "No changes are allowed"
+      }
+     ],
+     "guidance": "If yes: ask Q8. If no: skip Q8 and go to Q9.",
+     "topic": "Rescheduling and cancellation",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S06Q08",
+     "text": "How much notice is required for cancellation or rescheduling?",
+     "options": [
+      {
+       "key": "a",
+       "label": "A fixed number of hours"
+      },
+      {
+       "key": "b",
+       "label": "A fixed number of days"
+      },
+      {
+       "key": "c",
+       "label": "Different rules by service"
+      },
+      {
+       "key": "d",
+       "label": "No cutoff; staff decides"
+      }
+     ],
+     "guidance": "Continue to Q9. Capture the exact policy and any fee or refund implications.",
+     "topic": "Cancellation notice",
+     "multi": false,
+     "ask_if": {
+      "q": "S06Q07",
+      "in": [
+       "a",
+       "b"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "How much notice, and is there a fee?",
+      "options": [
+       "a",
+       "b",
+       "c"
+      ]
+     }
+    },
+    {
+     "id": "S06Q09",
+     "text": "What happens when a customer does not attend?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Booking is marked as no-show"
+      },
+      {
+       "key": "b",
+       "label": "Staff contacts the customer"
+      },
+      {
+       "key": "c",
+       "label": "A fee / deposit is retained"
+      },
+      {
+       "key": "d",
+       "label": "No special rule"
+      }
+     ],
+     "guidance": "Continue to Q10. Ask only if no-shows have a business consequence.",
+     "topic": "No-shows",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S06Q10",
+     "text": "Who manages the schedule and exceptions?",
+     "options": [
+      {
+       "key": "a",
+       "label": "One administrator"
+      },
+      {
+       "key": "b",
+       "label": "Each staff member manages their own slots"
+      },
+      {
+       "key": "c",
+       "label": "A central team assigns resources"
+      },
+      {
+       "key": "d",
+       "label": "The schedule is imported from another system"
+      }
+     ],
+     "guidance": "End Set 6. If external calendar sync is required, carry it to Set 9.",
+     "topic": "Schedule management",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    }
+   ],
+   "entry_if": {
+    "all": [
+     {
+      "q": "S04Q01",
+      "not_in": [
+       "a"
+      ]
+     },
+     {
+      "any": [
+       {
+        "q": "S03Q01",
+        "in": [
+         "c"
+        ]
+       },
+       {
+        "q": "S06Q00",
+        "in": [
+         "a"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "S07",
+   "title": "Pages, content, design & accessibility",
+   "when": "Ask every client; keep this light for very small jobs.",
+   "questions": [
+    {
+     "id": "S07Q01",
+     "text": "What should a first-time visitor understand or do on the homepage?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Understand what the business offers"
+      },
+      {
+       "key": "b",
+       "label": "Find a product / service"
+      },
+      {
+       "key": "c",
+       "label": "Contact or request a quote"
+      },
+      {
+       "key": "d",
+       "label": "Sign in or start using the service"
+      }
+     ],
+     "guidance": "Continue to Q2. This answer determines the primary call to action.",
+     "topic": "Homepage goal",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S07Q02",
+     "text": "Which information sections are necessary for launch?",
+     "options": [
+      {
+       "key": "a",
+       "label": "About, services / products, contact"
+      },
+      {
+       "key": "b",
+       "label": "Catalogue, pricing and FAQs"
+      },
+      {
+       "key": "c",
+       "label": "Member / customer information and help"
+      },
+      {
+       "key": "d",
+       "label": "A custom set of pages"
+      }
+     ],
+     "guidance": "Continue to Q3. Freelancer may propose the sitemap; client confirms business needs.",
+     "topic": "Launch sections",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S07Q03",
+     "text": "How often will you need to change page content?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Rarely after launch"
+      },
+      {
+       "key": "b",
+       "label": "Every few weeks"
+      },
+      {
+       "key": "c",
+       "label": "Several times a week"
+      },
+      {
+       "key": "d",
+       "label": "Daily or more often"
+      }
+     ],
+     "guidance": "If frequent updates: ask Q4. If rare: skip Q4 and go to Q5.",
+     "topic": "Content update frequency",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S07Q04",
+     "text": "Who should be able to update routine content?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Client / owner"
+      },
+      {
+       "key": "b",
+       "label": "A designated staff member"
+      },
+      {
+       "key": "c",
+       "label": "A content team with approval"
+      },
+      {
+       "key": "d",
+       "label": "Developer only"
+      }
+     ],
+     "guidance": "Continue to Q5. This informs the editing workflow; do not ask which CMS or framework they want.",
+     "topic": "Content editors",
+     "multi": false,
+     "ask_if": {
+      "q": "S07Q03",
+      "in": [
+       "b",
+       "c",
+       "d",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S07Q05",
+     "text": "Do you have existing brand materials?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Logo, colours and fonts are ready"
+      },
+      {
+       "key": "b",
+       "label": "Some materials are ready"
+      },
+      {
+       "key": "c",
+       "label": "No brand materials yet"
+      },
+      {
+       "key": "d",
+       "label": "Use an existing website as the reference"
+      }
+     ],
+     "guidance": "Continue to Q6. If existing site is the reference, capture its URL separately.",
+     "topic": "Brand materials",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "Link to the existing website",
+      "options": [
+       "d"
+      ]
+     }
+    },
+    {
+     "id": "S07Q06",
+     "text": "Which visual references best describe the style you want?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Clean and minimal"
+      },
+      {
+       "key": "b",
+       "label": "Professional and formal"
+      },
+      {
+       "key": "c",
+       "label": "Colourful and energetic"
+      },
+      {
+       "key": "d",
+       "label": "I have example websites to share"
+      }
+     ],
+     "guidance": "Continue to Q7. Ask what they like about the references, not just the site name.",
+     "topic": "Visual style",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "Links, and what you like about each",
+      "options": [
+       "d"
+      ]
+     }
+    },
+    {
+     "id": "S07Q07",
+     "text": "Which devices do most of your users rely on?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Mostly mobile phones"
+      },
+      {
+       "key": "b",
+       "label": "A mix of phones, tablets and computers"
+      },
+      {
+       "key": "c",
+       "label": "Mostly desktop computers"
+      },
+      {
+       "key": "d",
+       "label": "Not sure",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q8. Mobile use should influence the acceptance checks.",
+     "topic": "Main devices",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    },
+    {
+     "id": "S07Q08",
+     "text": "Which languages must users be able to read?",
+     "options": [
+      {
+       "key": "a",
+       "label": "One language only"
+      },
+      {
+       "key": "b",
+       "label": "Two languages"
+      },
+      {
+       "key": "c",
+       "label": "Three or more languages"
+      },
+      {
+       "key": "d",
+       "label": "Language selection is not required"
+      }
+     ],
+     "guidance": "If multiple languages: ask Q9. If one language: skip Q9 and go to Q10.",
+     "topic": "Languages",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S07Q09",
+     "text": "Who will provide and approve translated text?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Client provides all translations"
+      },
+      {
+       "key": "b",
+       "label": "Freelancer is expected to arrange translation"
+      },
+      {
+       "key": "c",
+       "label": "A named reviewer approves translations"
+      },
+      {
+       "key": "d",
+       "label": "Translation is not yet arranged",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q10. Do not assume translation is included in design/development pricing.",
+     "topic": "Translations",
+     "multi": false,
+     "ask_if": {
+      "q": "S07Q08",
+      "in": [
+       "b",
+       "c"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S07Q10",
+     "text": "Are there any users who need accessibility support?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, low vision / screen-reader support"
+      },
+      {
+       "key": "b",
+       "label": "Yes, keyboard or motor accessibility"
+      },
+      {
+       "key": "c",
+       "label": "Sector-specific accessibility rules apply"
+      },
+      {
+       "key": "d",
+       "label": "No known special requirement",
+       "exclusive": true
+      }
+     ],
+     "guidance": "End Set 7. Record needs; freelancer chooses and tests appropriate accessibility practices.",
+     "topic": "Accessibility",
+     "multi": true,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    }
+   ],
+   "entry_if": null
+  },
+  {
+   "id": "S08",
+   "title": "Information, privacy & file uploads",
+   "when": "Ask when the product stores personal, business or uploaded information.",
+   "questions": [
+    {
+     "id": "S08Q00",
+     "text": "Will the product keep any information about people or requests, or accept file uploads?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes"
+      },
+      {
+       "key": "b",
+       "label": "No"
+      }
+     ],
+     "guidance": "Screening question: decides whether this set applies.",
+     "topic": "Data or uploads needed",
+     "multi": false,
+     "ask_if": {
+      "all": [
+       {
+        "q": "S04Q01",
+        "in": [
+         "a"
+        ]
+       },
+       {
+        "q": "S02Q01",
+        "in": [
+         "a"
+        ]
+       }
+      ]
+     },
+     "gate": true,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S08Q01",
+     "text": "What information must the product keep to complete its main purpose?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Contact details and enquiries"
+      },
+      {
+       "key": "b",
+       "label": "Customer, order or booking records"
+      },
+      {
+       "key": "c",
+       "label": "Member / employee / student records"
+      },
+      {
+       "key": "d",
+       "label": "Only public content; no user records",
+       "exclusive": true
+      }
+     ],
+     "guidance": "If only public content: skip Q2-Q7 and go to Q8. Otherwise ask Q2.",
+     "topic": "Stored information",
+     "multi": true,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S08Q02",
+     "text": "Approximately how many records do you have now?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Under 1,000"
+      },
+      {
+       "key": "b",
+       "label": "1,000 to 10,000"
+      },
+      {
+       "key": "c",
+       "label": "10,000 to 100,000"
+      },
+      {
+       "key": "d",
+       "label": "More than 100,000 / unsure",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q3. This is a rough planning estimate, not a request for exact counts.",
+     "topic": "Current volume",
+     "multi": false,
+     "ask_if": {
+      "q": "S08Q01",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    },
+    {
+     "id": "S08Q03",
+     "text": "How much do you expect that information to grow over the next year?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Little or no growth"
+      },
+      {
+       "key": "b",
+       "label": "Up to 2 times current volume"
+      },
+      {
+       "key": "c",
+       "label": "More than 2 times current volume"
+      },
+      {
+       "key": "d",
+       "label": "We cannot estimate yet",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q4. Record the estimate and uncertainty.",
+     "topic": "Expected growth",
+     "multi": false,
+     "ask_if": {
+      "q": "S08Q01",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    },
+    {
+     "id": "S08Q04",
+     "text": "Who should be allowed to view stored information?",
+     "options": [
+      {
+       "key": "a",
+       "label": "The person who submitted it"
+      },
+      {
+       "key": "b",
+       "label": "Assigned staff only"
+      },
+      {
+       "key": "c",
+       "label": "Specific roles / departments"
+      },
+      {
+       "key": "d",
+       "label": "All authorised administrators"
+      }
+     ],
+     "guidance": "Continue to Q5. If records contain personal information, align this with Set 2 permissions.",
+     "topic": "Information access",
+     "multi": false,
+     "ask_if": {
+      "q": "S08Q01",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S08Q05",
+     "text": "How long should records be kept?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Until the user asks for deletion"
+      },
+      {
+       "key": "b",
+       "label": "For a defined legal / business period"
+      },
+      {
+       "key": "c",
+       "label": "Until the service relationship ends"
+      },
+      {
+       "key": "d",
+       "label": "Not decided; needs policy review",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q6. Do not invent retention periods; client must confirm policy and obligations.",
+     "topic": "Record retention",
+     "multi": false,
+     "ask_if": {
+      "q": "S08Q01",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": {
+      "type": "text",
+      "prompt": "For how long, and why?",
+      "options": [
+       "b"
+      ]
+     }
+    },
+    {
+     "id": "S08Q06",
+     "text": "Will anyone under the age of 18 provide personal information?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, regularly"
+      },
+      {
+       "key": "b",
+       "label": "Possibly, in some cases"
+      },
+      {
+       "key": "c",
+       "label": "No"
+      },
+      {
+       "key": "d",
+       "label": "Not sure",
+       "unsure": true
+      }
+     ],
+     "guidance": "If yes / possibly / unsure: flag consent and privacy review, then Q7. If no: still ask Q7 only if sensitive data is stored.",
+     "topic": "Under-18 users",
+     "multi": false,
+     "ask_if": {
+      "q": "S08Q01",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    },
+    {
+     "id": "S08Q07",
+     "text": "Does the product handle sensitive information such as identity, financial, education or health details?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, health or financial information"
+      },
+      {
+       "key": "b",
+       "label": "Yes, identity or education records"
+      },
+      {
+       "key": "c",
+       "label": "Only ordinary contact / business details"
+      },
+      {
+       "key": "d",
+       "label": "No user information is stored",
+       "exclusive": true
+      }
+     ],
+     "guidance": "Continue to Q8. Sensitive data triggers stricter access, security and retention review.",
+     "topic": "Sensitive information",
+     "multi": true,
+     "ask_if": {
+      "all": [
+       {
+        "q": "S08Q01",
+        "in": [
+         "a",
+         "b",
+         "c",
+         "other"
+        ]
+       },
+       {
+        "any": [
+         {
+          "q": "S08Q06",
+          "in": [
+           "a",
+           "b",
+           "d",
+           "not_sure",
+           "other"
+          ]
+         },
+         {
+          "q": "S08Q01",
+          "in": [
+           "b",
+           "c",
+           "other"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S08Q08",
+     "text": "Will users upload files?",
+     "options": [
+      {
+       "key": "a",
+       "label": "No uploads"
+      },
+      {
+       "key": "b",
+       "label": "Images or photos"
+      },
+      {
+       "key": "c",
+       "label": "PDFs / documents / spreadsheets"
+      },
+      {
+       "key": "d",
+       "label": "Videos or several file types"
+      }
+     ],
+     "guidance": "If no uploads: skip Q9 and Q10, end Set 8. Otherwise ask Q9.",
+     "topic": "File uploads",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S08Q09",
+     "text": "Who will upload these files?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Public visitors / customers"
+      },
+      {
+       "key": "b",
+       "label": "Signed-in users"
+      },
+      {
+       "key": "c",
+       "label": "Staff / administrators"
+      },
+      {
+       "key": "d",
+       "label": "More than one group"
+      }
+     ],
+     "guidance": "Continue to Q10. Capture allowed file types and who owns each upload.",
+     "topic": "Who uploads",
+     "multi": false,
+     "ask_if": {
+      "q": "S08Q08",
+      "in": [
+       "b",
+       "c",
+       "d",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S08Q10",
+     "text": "Who should be able to view or download uploaded files?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Anyone with the page link"
+      },
+      {
+       "key": "b",
+       "label": "Only the uploader"
+      },
+      {
+       "key": "c",
+       "label": "Assigned staff / authorised roles"
+      },
+      {
+       "key": "d",
+       "label": "Different rules for different files"
+      }
+     ],
+     "guidance": "End Set 8. Capture privacy, size and access rules; freelancer decides storage technology.",
+     "topic": "File access",
+     "multi": false,
+     "ask_if": {
+      "q": "S08Q08",
+      "in": [
+       "b",
+       "c",
+       "d",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    }
+   ],
+   "entry_if": {
+    "any": [
+     {
+      "not": {
+       "all": [
+        {
+         "q": "S04Q01",
+         "in": [
+          "a"
+         ]
+        },
+        {
+         "q": "S02Q01",
+         "in": [
+          "a"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "q": "S08Q00",
+      "in": [
+       "a"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "S09",
+   "title": "Notifications & external services",
+   "when": "Ask only when a business process needs messages or another service.",
+   "questions": [
+    {
+     "id": "S09Q00",
+     "text": "Should the product send automatic messages, or connect with another service you use?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes"
+      },
+      {
+       "key": "b",
+       "label": "No"
+      }
+     ],
+     "guidance": "Screening question: decides whether this set applies.",
+     "topic": "Messages or integrations needed",
+     "multi": false,
+     "ask_if": {
+      "all": [
+       {
+        "q": "S03Q06",
+        "not_in": [
+         "a",
+         "b"
+        ]
+       },
+       {
+        "q": "S04Q05",
+        "not_in": [
+         "c"
+        ]
+       }
+      ]
+     },
+     "gate": true,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S09Q01",
+     "text": "Should the product send messages to users after an action?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, email"
+      },
+      {
+       "key": "b",
+       "label": "Yes, SMS"
+      },
+      {
+       "key": "c",
+       "label": "Yes, WhatsApp"
+      },
+      {
+       "key": "d",
+       "label": "No automated messages",
+       "exclusive": true
+      }
+     ],
+     "guidance": "If no: skip Q2-Q5 and go to Q6. Otherwise ask Q2.",
+     "topic": "Automated messages",
+     "multi": true,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S09Q02",
+     "text": "Which events should trigger a message?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Account created / password reset"
+      },
+      {
+       "key": "b",
+       "label": "Enquiry, order or booking received"
+      },
+      {
+       "key": "c",
+       "label": "Approval, rejection or status change"
+      },
+      {
+       "key": "d",
+       "label": "Payment, cancellation or refund"
+      }
+     ],
+     "guidance": "Continue to Q3. Ask only for events relevant to the selected core features.",
+     "topic": "Message triggers",
+     "multi": true,
+     "ask_if": {
+      "q": "S09Q01",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S09Q03",
+     "text": "Who should receive each message?",
+     "options": [
+      {
+       "key": "a",
+       "label": "The customer / user"
+      },
+      {
+       "key": "b",
+       "label": "The responsible staff member"
+      },
+      {
+       "key": "c",
+       "label": "Both customer and staff"
+      },
+      {
+       "key": "d",
+       "label": "Different recipients for different events"
+      }
+     ],
+     "guidance": "Continue to Q4. Capture recipient by event.",
+     "topic": "Message recipients",
+     "multi": false,
+     "ask_if": {
+      "q": "S09Q01",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S09Q04",
+     "text": "What should the message help the recipient do?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Know that an action succeeded"
+      },
+      {
+       "key": "b",
+       "label": "Provide details or next steps"
+      },
+      {
+       "key": "c",
+       "label": "Approve, reject or respond"
+      },
+      {
+       "key": "d",
+       "label": "Open a status / tracking page"
+      }
+     ],
+     "guidance": "Continue to Q5. If action links are required, include secure access requirements.",
+     "topic": "Message purpose",
+     "multi": false,
+     "ask_if": {
+      "q": "S09Q01",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S09Q05",
+     "text": "Have users agreed to receive these messages on the selected channel?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, we already collect consent"
+      },
+      {
+       "key": "b",
+       "label": "Consent must be collected in the product"
+      },
+      {
+       "key": "c",
+       "label": "Only service-related messages are needed"
+      },
+      {
+       "key": "d",
+       "label": "Not sure",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q6. If consent is not clear, flag it before enabling promotional messaging.",
+     "topic": "Message consent",
+     "multi": false,
+     "ask_if": {
+      "q": "S09Q01",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    },
+    {
+     "id": "S09Q06",
+     "text": "Do you already use another business system that this product must work with?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Billing / accounting software"
+      },
+      {
+       "key": "b",
+       "label": "Inventory / CRM software"
+      },
+      {
+       "key": "c",
+       "label": "Calendar / scheduling software"
+      },
+      {
+       "key": "d",
+       "label": "No existing system integration",
+       "exclusive": true
+      }
+     ],
+     "guidance": "If no integration: skip Q7-Q9 and go to Q10. Otherwise ask Q7.",
+     "topic": "Existing systems",
+     "multi": true,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "Which product or service?",
+      "options": [
+       "a",
+       "b",
+       "c"
+      ]
+     }
+    },
+    {
+     "id": "S09Q07",
+     "text": "What information must move between the product and that system?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Customer / contact records"
+      },
+      {
+       "key": "b",
+       "label": "Orders, payments or invoices"
+      },
+      {
+       "key": "c",
+       "label": "Stock, bookings or availability"
+      },
+      {
+       "key": "d",
+       "label": "Reports / status updates"
+      }
+     ],
+     "guidance": "Continue to Q8. Ask for a real example of the information flow.",
+     "topic": "Data exchanged",
+     "multi": true,
+     "ask_if": {
+      "q": "S09Q06",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S09Q08",
+     "text": "Which system should be the main source of truth when information differs?",
+     "options": [
+      {
+       "key": "a",
+       "label": "The existing business system"
+      },
+      {
+       "key": "b",
+       "label": "The new product"
+      },
+      {
+       "key": "c",
+       "label": "A staff member decides"
+      },
+      {
+       "key": "d",
+       "label": "Different systems own different information"
+      }
+     ],
+     "guidance": "Continue to Q9. This avoids conflicting records and duplicate updates.",
+     "topic": "Source of truth",
+     "multi": false,
+     "ask_if": {
+      "q": "S09Q06",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S09Q09",
+     "text": "Do you have access and permission to connect the existing service?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, administrator access is available"
+      },
+      {
+       "key": "b",
+       "label": "Access can be arranged by the provider"
+      },
+      {
+       "key": "c",
+       "label": "A third party controls the account"
+      },
+      {
+       "key": "d",
+       "label": "We are unsure",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q10. Mark provider approval, API access or account ownership as a feasibility dependency.",
+     "topic": "Integration access",
+     "multi": false,
+     "ask_if": {
+      "q": "S09Q06",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    },
+    {
+     "id": "S09Q10",
+     "text": "Does the product need maps, delivery-area checks, analytics or another external capability?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Maps / location or service areas"
+      },
+      {
+       "key": "b",
+       "label": "Analytics / reporting tools"
+      },
+      {
+       "key": "c",
+       "label": "External identity or verification"
+      },
+      {
+       "key": "d",
+       "label": "None of these",
+       "exclusive": true
+      }
+     ],
+     "guidance": "End Set 9. Capture only the selected business need; freelancer evaluates providers and technical fit.",
+     "topic": "Maps, analytics and other services",
+     "multi": true,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    }
+   ],
+   "entry_if": {
+    "any": [
+     {
+      "not": {
+       "all": [
+        {
+         "q": "S03Q06",
+         "not_in": [
+          "a",
+          "b"
+         ]
+        },
+        {
+         "q": "S04Q05",
+         "not_in": [
+          "c"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "q": "S09Q00",
+      "in": [
+       "a"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "S10",
+   "title": "Reliability, security & performance expectations",
+   "when": "Ask every client in plain language; depth depends on project risk.",
+   "questions": [
+    {
+     "id": "S10Q01",
+     "text": "When do you expect the highest number of people to use the product?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Normal, steady usage"
+      },
+      {
+       "key": "b",
+       "label": "A daily peak period"
+      },
+      {
+       "key": "c",
+       "label": "Seasonal / event-based spikes"
+      },
+      {
+       "key": "d",
+       "label": "A major launch or campaign"
+      }
+     ],
+     "guidance": "Continue to Q2. Ask for a rough number if known; otherwise record that it is unknown.",
+     "topic": "Peak pattern",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S10Q02",
+     "text": "At the busiest time, roughly how many people may use it at once?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Fewer than 50"
+      },
+      {
+       "key": "b",
+       "label": "50 to 500"
+      },
+      {
+       "key": "c",
+       "label": "500 to 5,000"
+      },
+      {
+       "key": "d",
+       "label": "More than 5,000 / unknown",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q3. Treat as an estimate, not a guaranteed capacity target.",
+     "topic": "Peak users",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    },
+    {
+     "id": "S10Q03",
+     "text": "If the product becomes unavailable for one hour, what is the impact?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Minor inconvenience"
+      },
+      {
+       "key": "b",
+       "label": "Missed enquiries or delayed work"
+      },
+      {
+       "key": "c",
+       "label": "Lost sales / bookings"
+      },
+      {
+       "key": "d",
+       "label": "Critical service or serious business disruption"
+      }
+     ],
+     "guidance": "Continue to Q4. Higher impact means stronger recovery and monitoring expectations.",
+     "topic": "Downtime impact",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S10Q04",
+     "text": "If recent information is lost, how much work could you afford to recreate?",
+     "options": [
+      {
+       "key": "a",
+       "label": "A full day's work"
+      },
+      {
+       "key": "b",
+       "label": "A few hours"
+      },
+      {
+       "key": "c",
+       "label": "A few minutes"
+      },
+      {
+       "key": "d",
+       "label": "No recent work can be lost"
+      }
+     ],
+     "guidance": "Continue to Q5. This captures the business tolerance for data loss; freelancer defines backup design.",
+     "topic": "Acceptable data loss",
+     "multi": false,
+     "ask_if": {
+      "not": {
+       "all": [
+        {
+         "q": "S04Q01",
+         "in": [
+          "a"
+         ]
+        },
+        {
+         "not": {
+          "q": "S08Q01",
+          "in": [
+           "a",
+           "b",
+           "c",
+           "other"
+          ]
+         }
+        }
+       ]
+      }
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S10Q05",
+     "text": "How quickly must the product be usable again after a major failure?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Within one business day"
+      },
+      {
+       "key": "b",
+       "label": "Within a few hours"
+      },
+      {
+       "key": "c",
+       "label": "Within an hour"
+      },
+      {
+       "key": "d",
+       "label": "As quickly as possible; define a target"
+      }
+     ],
+     "guidance": "Continue to Q6. Record a recovery expectation; do not promise it before checking budget and hosting.",
+     "topic": "Recovery time",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "What target would you accept?",
+      "options": [
+       "d"
+      ]
+     }
+    },
+    {
+     "id": "S10Q06",
+     "text": "Are there particular browsers or devices that must be supported?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Modern mobile browsers"
+      },
+      {
+       "key": "b",
+       "label": "Specific older devices / browsers"
+      },
+      {
+       "key": "c",
+       "label": "Company-managed computers"
+      },
+      {
+       "key": "d",
+       "label": "No special restriction; common current devices"
+      }
+     ],
+     "guidance": "Continue to Q7. Ask for exact versions only if the client has a known constraint.",
+     "topic": "Supported browsers and devices",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "Which devices or browser versions?",
+      "options": [
+       "b"
+      ]
+     }
+    },
+    {
+     "id": "S10Q07",
+     "text": "What should happen if a user enters incomplete or incorrect information?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Show a clear correction message"
+      },
+      {
+       "key": "b",
+       "label": "Save the work and let them fix it"
+      },
+      {
+       "key": "c",
+       "label": "Staff reviews and corrects it"
+      },
+      {
+       "key": "d",
+       "label": "Prevent submission until required details are valid"
+      }
+     ],
+     "guidance": "Continue to Q8. Capture the expected user-facing behaviour.",
+     "topic": "Input errors",
+     "multi": false,
+     "ask_if": {
+      "not": {
+       "all": [
+        {
+         "q": "S04Q01",
+         "in": [
+          "a"
+         ]
+        },
+        {
+         "not": {
+          "q": "S08Q01",
+          "in": [
+           "a",
+           "b",
+           "c",
+           "other"
+          ]
+         }
+        }
+       ]
+      }
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S10Q08",
+     "text": "Are there actions that must be restricted for safety or business reasons?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Viewing another user's records"
+      },
+      {
+       "key": "b",
+       "label": "Changing payment / order details"
+      },
+      {
+       "key": "c",
+       "label": "Admin or staff-only actions"
+      },
+      {
+       "key": "d",
+       "label": "No special restrictions identified",
+       "exclusive": true
+      }
+     ],
+     "guidance": "Continue to Q9. If any restriction is selected, define which roles may perform the action.",
+     "topic": "Restricted actions",
+     "multi": true,
+     "ask_if": {
+      "not": {
+       "all": [
+        {
+         "q": "S04Q01",
+         "in": [
+          "a"
+         ]
+        },
+        {
+         "not": {
+          "q": "S08Q01",
+          "in": [
+           "a",
+           "b",
+           "c",
+           "other"
+          ]
+         }
+        }
+       ]
+      }
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S10Q09",
+     "text": "Do you need a record of important actions taken by staff?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, who changed what and when"
+      },
+      {
+       "key": "b",
+       "label": "Only changes to payments / sensitive records"
+      },
+      {
+       "key": "c",
+       "label": "No audit history needed"
+      },
+      {
+       "key": "d",
+       "label": "Not sure",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q10. If yes, identify the actions that matter.",
+     "topic": "Audit trail",
+     "multi": false,
+     "ask_if": {
+      "not": {
+       "all": [
+        {
+         "q": "S04Q01",
+         "in": [
+          "a"
+         ]
+        },
+        {
+         "not": {
+          "q": "S08Q01",
+          "in": [
+           "a",
+           "b",
+           "c",
+           "other"
+          ]
+         }
+        }
+       ]
+      }
+     },
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    },
+    {
+     "id": "S10Q10",
+     "text": "Who should be contacted if a serious issue is discovered after launch?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Client's named administrator"
+      },
+      {
+       "key": "b",
+       "label": "Freelancer during agreed support hours"
+      },
+      {
+       "key": "c",
+       "label": "A separate IT / operations team"
+      },
+      {
+       "key": "d",
+       "label": "Not decided",
+       "unsure": true
+      }
+     ],
+     "guidance": "End Set 10. Agree responsibility and escalation before launch.",
+     "topic": "Incident contact",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    }
+   ],
+   "entry_if": null
+  },
+  {
+   "id": "S11",
+   "title": "Budget, deadline, scope & approvals",
+   "when": "Ask every client.",
+   "questions": [
+    {
+     "id": "S11Q01",
+     "text": "What budget range have you allocated for building the first version?",
+     "options": [
+      {
+       "key": "a",
+       "label": "A fixed amount / strict cap"
+      },
+      {
+       "key": "b",
+       "label": "A range with some flexibility"
+      },
+      {
+       "key": "c",
+       "label": "Need an estimate before deciding",
+       "unsure": true
+      },
+      {
+       "key": "d",
+       "label": "Not yet allocated",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q2. If no budget is allocated, scope and feasibility need an estimate before commitment.",
+     "topic": "Build budget",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "amount",
+      "prompt": "Maximum amount for the first version",
+      "options": [
+       "a",
+       "b"
+      ]
+     }
+    },
+    {
+     "id": "S11Q02",
+     "text": "Is there a separate monthly budget for hosting, domain and paid services?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, a defined monthly amount"
+      },
+      {
+       "key": "b",
+       "label": "Yes, but the amount is flexible"
+      },
+      {
+       "key": "c",
+       "label": "Prefer minimal recurring costs"
+      },
+      {
+       "key": "d",
+       "label": "Not considered yet",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q3. Separate one-time development cost from recurring operating costs.",
+     "topic": "Running-cost budget",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": {
+      "type": "amount",
+      "prompt": "Amount per month",
+      "options": [
+       "a",
+       "b"
+      ]
+     }
+    },
+    {
+     "id": "S11Q03",
+     "text": "Is there a date by which the product must be live?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, a fixed date"
+      },
+      {
+       "key": "b",
+       "label": "Yes, tied to an event or season"
+      },
+      {
+       "key": "c",
+       "label": "A preferred date, but flexible"
+      },
+      {
+       "key": "d",
+       "label": "No fixed date"
+      }
+     ],
+     "guidance": "If fixed/event date: ask Q4. If flexible: skip Q4 and go to Q5.",
+     "topic": "Deadline",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "date",
+      "prompt": "Target launch date",
+      "options": [
+       "a",
+       "b",
+       "c"
+      ]
+     }
+    },
+    {
+     "id": "S11Q04",
+     "text": "Why is that date important?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Public launch / campaign"
+      },
+      {
+       "key": "b",
+       "label": "Regulatory, academic or business deadline"
+      },
+      {
+       "key": "c",
+       "label": "Seasonal demand / event"
+      },
+      {
+       "key": "d",
+       "label": "Another dependent activity"
+      }
+     ],
+     "guidance": "Continue to Q5. Capture what happens if the date is missed.",
+     "topic": "Deadline reason",
+     "multi": false,
+     "ask_if": {
+      "q": "S11Q03",
+      "in": [
+       "a",
+       "b"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S11Q05",
+     "text": "Who will give final approval on requirements and design?",
+     "options": [
+      {
+       "key": "a",
+       "label": "One owner / decision-maker"
+      },
+      {
+       "key": "b",
+       "label": "A small group"
+      },
+      {
+       "key": "c",
+       "label": "A department or committee"
+      },
+      {
+       "key": "d",
+       "label": "Not decided",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q6. Recommend one accountable approver to avoid conflicting feedback.",
+     "topic": "Final approver",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": {
+      "type": "text",
+      "prompt": "Name of the person or people who approve",
+      "options": [
+       "a",
+       "b"
+      ]
+     }
+    },
+    {
+     "id": "S11Q06",
+     "text": "How quickly can the approver provide feedback?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Within one business day"
+      },
+      {
+       "key": "b",
+       "label": "Within two to three business days"
+      },
+      {
+       "key": "c",
+       "label": "About a week"
+      },
+      {
+       "key": "d",
+       "label": "Depends on multiple stakeholders"
+      }
+     ],
+     "guidance": "Continue to Q7. Include review time in the schedule.",
+     "topic": "Feedback speed",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S11Q07",
+     "text": "Which items are definitely outside this project's scope?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Native mobile application"
+      },
+      {
+       "key": "b",
+       "label": "Ongoing content / data entry"
+      },
+      {
+       "key": "c",
+       "label": "Marketing or guaranteed search ranking"
+      },
+      {
+       "key": "d",
+       "label": "Features not listed in the agreed brief"
+      }
+     ],
+     "guidance": "Continue to Q8. Ask for other exclusions; document them explicitly.",
+     "topic": "Out of scope",
+     "multi": true,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S11Q08",
+     "text": "If the budget cannot cover every requested feature, what should happen?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Launch only the essential features"
+      },
+      {
+       "key": "b",
+       "label": "Split features into paid phases"
+      },
+      {
+       "key": "c",
+       "label": "Reduce complexity while preserving the main goal"
+      },
+      {
+       "key": "d",
+       "label": "Reconsider the project before proceeding"
+      }
+     ],
+     "guidance": "Continue to Q9. Do not silently remove security, privacy or core acceptance needs.",
+     "topic": "If the budget falls short",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S11Q09",
+     "text": "How should additional requests after approval be handled?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Estimate extra cost and time before work"
+      },
+      {
+       "key": "b",
+       "label": "Collect them for a later phase"
+      },
+      {
+       "key": "c",
+       "label": "Use an agreed change budget"
+      },
+      {
+       "key": "d",
+       "label": "Discuss each request before deciding"
+      }
+     ],
+     "guidance": "Continue to Q10. Record that changes require written approval.",
+     "topic": "Change requests",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S11Q10",
+     "text": "Who will provide the final written sign-off that the agreed work is accepted?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Business owner"
+      },
+      {
+       "key": "b",
+       "label": "Named project manager"
+      },
+      {
+       "key": "c",
+       "label": "Authorised committee representative"
+      },
+      {
+       "key": "d",
+       "label": "Not yet decided",
+       "unsure": true
+      }
+     ],
+     "guidance": "End Set 11. No development commitment should begin until scope, approval and payment terms are agreed.",
+     "topic": "Final sign-off",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    }
+   ],
+   "entry_if": null
+  },
+  {
+   "id": "S12",
+   "title": "Content, launch, ownership & maintenance",
+   "when": "Ask every client; use conditional follow-ups.",
+   "questions": [
+    {
+     "id": "S12Q01",
+     "text": "Who will provide the text, product details and images needed for launch?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Client provides all content"
+      },
+      {
+       "key": "b",
+       "label": "Freelancer creates content as a paid deliverable"
+      },
+      {
+       "key": "c",
+       "label": "A third party / agency provides it"
+      },
+      {
+       "key": "d",
+       "label": "Content is not ready yet",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q2. If content is not ready, set owners and due dates before fixing the launch plan.",
+     "topic": "Content provider",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S12Q02",
+     "text": "When will the launch content be ready?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Before design starts"
+      },
+      {
+       "key": "b",
+       "label": "During design, by agreed milestones"
+      },
+      {
+       "key": "c",
+       "label": "Shortly before launch"
+      },
+      {
+       "key": "d",
+       "label": "No confirmed date",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q3. Flag late content as a schedule risk.",
+     "topic": "Content readiness",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S12Q03",
+     "text": "Do you already own a domain name or have an existing website?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Yes, domain and website"
+      },
+      {
+       "key": "b",
+       "label": "Domain only"
+      },
+      {
+       "key": "c",
+       "label": "Website only / domain access unclear"
+      },
+      {
+       "key": "d",
+       "label": "Neither"
+      }
+     ],
+     "guidance": "If existing website or domain: ask Q4. If neither: skip Q4 and go to Q5.",
+     "topic": "Domain and existing website",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": {
+      "type": "text",
+      "prompt": "Domain name or website address",
+      "options": [
+       "a",
+       "b",
+       "c"
+      ]
+     }
+    },
+    {
+     "id": "S12Q04",
+     "text": "What must be preserved from the existing website?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Page content and images"
+      },
+      {
+       "key": "b",
+       "label": "Existing customer / order data"
+      },
+      {
+       "key": "c",
+       "label": "Important page links and search traffic"
+      },
+      {
+       "key": "d",
+       "label": "Nothing; start fresh",
+       "exclusive": true
+      }
+     ],
+     "guidance": "Continue to Q5. If data or links must move, include migration and redirect planning.",
+     "topic": "What to preserve",
+     "multi": true,
+     "ask_if": {
+      "q": "S12Q03",
+      "in": [
+       "a",
+       "b",
+       "c",
+       "other"
+      ]
+     },
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S12Q05",
+     "text": "Who should own the domain, hosting and third-party service accounts?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Client owns all accounts"
+      },
+      {
+       "key": "b",
+       "label": "Client owns accounts; freelancer gets access"
+      },
+      {
+       "key": "c",
+       "label": "A partner / agency owns some accounts"
+      },
+      {
+       "key": "d",
+       "label": "Not decided",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q6. Prefer clear client ownership and written access responsibilities.",
+     "topic": "Account ownership",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    },
+    {
+     "id": "S12Q06",
+     "text": "Who will pay recurring charges for domain, hosting and external services?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Client pays providers directly"
+      },
+      {
+       "key": "b",
+       "label": "Freelancer pays and invoices the client"
+      },
+      {
+       "key": "c",
+       "label": "A partner / agency pays"
+      },
+      {
+       "key": "d",
+       "label": "Not decided",
+       "unsure": true
+      }
+     ],
+     "guidance": "Continue to Q7. Make recurring fees and renewal responsibility explicit.",
+     "topic": "Recurring charges",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": false,
+     "detail": null
+    },
+    {
+     "id": "S12Q07",
+     "text": "Who will maintain the product after launch?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Client's own team"
+      },
+      {
+       "key": "b",
+       "label": "Freelancer under a support agreement"
+      },
+      {
+       "key": "c",
+       "label": "Another IT provider"
+      },
+      {
+       "key": "d",
+       "label": "No ongoing maintenance expected"
+      }
+     ],
+     "guidance": "Continue to Q8. Explain that hosting, updates and support are separate responsibilities.",
+     "topic": "Maintenance",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S12Q08",
+     "text": "What level of support do you expect after launch?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Fix agreed bugs during a warranty period"
+      },
+      {
+       "key": "b",
+       "label": "Monthly maintenance and updates"
+      },
+      {
+       "key": "c",
+       "label": "On-demand help when requested"
+      },
+      {
+       "key": "d",
+       "label": "No support beyond handover"
+      }
+     ],
+     "guidance": "Continue to Q9. Define support hours, response expectations and exclusions in the agreement.",
+     "topic": "Support level",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S12Q09",
+     "text": "What should the handover include for the person taking over?",
+     "options": [
+      {
+       "key": "a",
+       "label": "Admin training and user guide"
+      },
+      {
+       "key": "b",
+       "label": "Source code and setup instructions"
+      },
+      {
+       "key": "c",
+       "label": "Deployment, backup and restore instructions"
+      },
+      {
+       "key": "d",
+       "label": "All of these"
+      }
+     ],
+     "guidance": "Continue to Q10. Confirm what access and documentation can be transferred.",
+     "topic": "Handover",
+     "multi": false,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    },
+    {
+     "id": "S12Q10",
+     "text": "What future change is most likely in the next 6–12 months?",
+     "options": [
+      {
+       "key": "a",
+       "label": "More users / locations"
+      },
+      {
+       "key": "b",
+       "label": "More products, services or workflows"
+      },
+      {
+       "key": "c",
+       "label": "New integrations or automation"
+      },
+      {
+       "key": "d",
+       "label": "No likely expansion known",
+       "exclusive": true
+      }
+     ],
+     "guidance": "End Set 12. Record future needs as design considerations, not automatic launch commitments.",
+     "topic": "Likely future change",
+     "multi": true,
+     "ask_if": null,
+     "gate": false,
+     "allow_not_sure": true,
+     "detail": null
+    }
+   ],
+   "entry_if": null
+  }
+ ]
+}

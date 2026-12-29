@@ -60,6 +60,7 @@ def update_scenario(
     assert_project_owner(db, item.project_id, current_user)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(item, field, value)
+    item.origin = "manual"  # keep human edits when the analysis is re-run
     db.commit()
     db.refresh(item)
     return ScenarioRead.model_validate(item)

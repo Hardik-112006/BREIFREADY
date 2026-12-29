@@ -27,21 +27,29 @@ Freelancers, independent developers, and software agencies routinely lose time a
 - **Frontend:** React.js, Vite, JavaScript, Tailwind CSS, React Router, Axios, React Flow, Lucide Icons
 - **Backend:** Python, FastAPI, Pydantic, SQLAlchemy, Alembic, PyJWT, bcrypt
 - **Database:** PostgreSQL
-- **AI Layer:** Google Gemini API (backend-only configuration) + Seven-Agent Skeleton Architecture
+- **AI Layer:** Google Gemini API (backend-only configuration) + seven agents with rule-based fallback
 - **Testing:** Pytest + FastAPI `TestClient`, Vitest + React Testing Library
 - **Deployment & CI/CD:** Docker, Docker Compose, Render (`render.yaml`), Vercel (`frontend/vercel.json`), GitHub Actions (`.github/workflows/ci.yml`)
 
-## 5. Architecture & Seven-Agent Responsibilities
+## 5. How It Works
 
-Logical responsibilities inside `backend/agents/` (currently structured skeleton modules):
+1. The client or freelancer answers a questionnaire. Each answer decides which of the 120 questions still apply, so a portfolio site never sees payment or booking questions.
+2. When nothing is left to ask, the narrowed set of questions and answers is locked and sent to Gemini.
+3. Code checks what the AI returns. A requirement is **Confirmed** only if its quote appears word for word in the client's answers or messages.
+4. People answer follow-ups, decide edge cases, and approve the brief. Approval locks the scope.
 
-1. `orchestrator.py` (`OrchestratorAgent`) — Coordinates all seven agents, manages execution order, and assembles brief artifacts.
-2. `requirement.py` (`RequirementAgent`) — Extracts requirements and classifies them into Confirmed, Unclear, or Missing.
-3. `validation.py` (`ValidationAgent`) — Verifies exact client quotations, detects vague words/contradictions, and scores completeness (enforcing: no Confirmed requirement without a matching quote).
-4. `questions.py` (`QuestionsAgent`) — Generates and ranks clarification questions and processes client answers.
-5. `scenarios.py` (`ScenariosAgent`) — Identifies edge cases, generates client-friendly MCQs, and converts answers into requirements.
-6. `reality_check.py` (`RealityCheckAgent`) — Provides advisory budget, timeline, and feature feasibility assessments and trade-offs.
-7. `scope_guard.py` (`ScopeGuardAgent`) — Tracks approved scope baselines, detects scope changes, and calculates effort/cost/timeline impact.
+| Part | Location |
+|---|---|
+| Question bank and branch conditions (data only) | `backend/app/data/question_bank.json` |
+| Branching engine | `backend/app/services/discovery/engine.py` |
+| Facts, conflicts and technical notes | `backend/app/services/discovery/facts.py` |
+| Agents (requirement, validation, questions, scenarios, reality check, scope guard, orchestrator) | `backend/agents/` |
+| Storing results, brief, score, approval | `backend/app/services/analysis.py` |
+| Gemini client | `backend/app/services/gemini_service.py` |
+
+**Branching choices that go beyond the PDF.** Sets 6, 8 and 9 have a one-line screening question when earlier answers do not settle whether they apply. Account questions are skipped when only public visitors use the product and no account is needed. The "last slot" question is skipped when there is no capacity limit. Questions about data loss, input errors, restricted actions and audit history are skipped for information-only sites that store nothing.
+
+**Estimates are advisory.** RealityCheck uses the effort table in `backend/agents/reality_check.py`. The hours are starting points, so adjust them to your own projects.
 
 ## 6. Overall Workflow
 
@@ -58,13 +66,13 @@ BRIEFREADY/
 ├── TESTING.md
 ├── backend/
 │   ├── main.py / config.py
-│   ├── agents/          # 7 agent skeleton modules
-│   ├── alembic/         # PostgreSQL migrations (0001, 0002)
+│   ├── agents/          # 7 agents + shared base
+│   ├── alembic/         # PostgreSQL migrations (0001 to 0003)
 │   ├── app/             # Core config, security, exceptions, models, schemas, routers
 │   ├── database/        # Session, init_db.py, seed.py
 │   ├── middleware/      # RequestContextMiddleware
-│   ├── routes/          # 13 modular /api/* FastAPI routers
-│   ├── services/        # Backend-only GeminiService interface
+│   ├── routes/          # /api/* FastAPI routers
+│   ├── services/        # Backend-only GeminiService
 │   ├── tests/           # Pytest suite
 │   ├── utils/
 │   └── validators/
@@ -78,7 +86,7 @@ BRIEFREADY/
         ├── flow/        # React Flow TraceabilityGraph
         ├── hooks/
         ├── layouts/     # Responsive AppLayout
-        ├── pages/       # 16 application pages
+        ├── pages/       # 18 application pages
         ├── routes/
         ├── services/    # Axios API clients
         ├── tests/       # Vitest + RTL suite
@@ -87,26 +95,12 @@ BRIEFREADY/
 
 ## 8. API Endpoint Overview
 
-Swagger UI is available at `/docs` and ReDoc at `/redoc`.
-
-- `/api/auth` & `/api/v1/auth` — Registration & JWT login
-- `/api/users` — Profile read/update & active user listing
-- `/api/projects` & `/api/v1/projects` — Project CRUD
-- `/api/requests` — Client request submission & listing
-- `/api/requirements` — Requirement CRUD & category filtering
-- `/api/evidence` — Evidence quotes & vague-term detection
-- `/api/questions` — Ranked clarification questions & answers
-- `/api/scenarios` — Edge-case MCQs & client decisions
-- `/api/feasibility` — Advisory RealityCheck assessments
-- `/api/scope` — Approved scope baselines & scope change tracking
-- `/api/briefs` — Versioned markdown briefs
-- `/api/approvals` — Client responses & brief approval records
-- `/api/workflow/run` — Seven-agent placeholder pipeline trigger
+See [docs/API.md](docs/API.md) for the full list and the order to call it in. Swagger UI is at `/docs`.
 
 ## 9. Database Structure
 
-13 PostgreSQL tables managed via SQLAlchemy ORM and Alembic:
-`users`, `projects`, `project_requests`, `requirements`, `evidence`, `questions`, `scenarios`, `feasibility_assessments`, `approved_scopes`, `scope_changes`, `brief_versions`, `client_responses`, `approval_records`.
+15 PostgreSQL tables managed via SQLAlchemy ORM and Alembic:
+`users`, `projects`, `project_requests`, `requirements`, `evidence`, `questions`, `scenarios`, `feasibility_assessments`, `approved_scopes`, `scope_changes`, `brief_versions`, `client_responses`, `approval_records`, `discovery_sessions`, `discovery_answers`.
 
 ## 10. Environment & Local Setup
 
@@ -161,7 +155,7 @@ docker compose up --build
 - **Frontend:** Vercel SPA rewrite configured in `frontend/vercel.json`.
 - **CI/CD:** GitHub Actions workflow in `.github/workflows/ci.yml` runs backend Pytest, frontend Vitest, and Vite production build.
 
-## 14. Current Implementation Status & Roadmap
+## 14. Status
 
-- **Implemented:** Complete 16-page React frontend, modular FastAPI backend (`/api/*` & `/api/v1/*`), 13-table PostgreSQL schema + Alembic migrations + seed script, JWT auth, seven-agent skeleton interfaces, Docker, CI/CD, and automated test suites.
-- **Pending Future Work:** Implementing live Google Gemini LLM prompts and deterministic validation pipelines inside the seven `backend/agents/` modules, plus email/OAuth integrations (`RESEND_API_KEY`, `GOOGLE_CLIENT_ID`).
+- **Working:** conditional questionnaire with client link, AI analysis with evidence checks and rule-based fallback, follow-up questions, scenarios, feasibility, scope changes, understanding score, versioned briefs and approval.
+- **Not built yet:** email through Resend, Google sign-in, and approval of the brief through a client link (the freelancer records the client's decision).

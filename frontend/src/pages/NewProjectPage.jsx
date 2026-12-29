@@ -51,7 +51,7 @@ export default function NewProjectPage() {
         });
       }
       addToast('Project created.');
-      navigate(`/projects/${projectId}/requirements`);
+      navigate(`/projects/${projectId}/discovery`);
     } catch (err) {
       addToast(err.response?.data?.detail || 'Could not create project.', 'error');
     } finally {

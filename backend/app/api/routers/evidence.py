@@ -69,6 +69,7 @@ def update_evidence(
         raise ResourceNotFoundError("Evidence", evidence_id)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(item, field, value)
+    item.origin = "manual"  # keep human edits when the analysis is re-run
     db.commit()
     db.refresh(item)
     return EvidenceRead.model_validate(item)

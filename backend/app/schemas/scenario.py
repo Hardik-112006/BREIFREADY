@@ -38,5 +38,6 @@ class ScenarioRead(BaseModel):
     client_decision: Optional[str] = None
     risk_level: str
     status: str
+    origin: str
     created_at: datetime
     updated_at: datetime

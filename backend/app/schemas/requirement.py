@@ -35,5 +35,6 @@ class RequirementRead(BaseModel):
     priority: str
     confidence_score: float
     status: str
+    origin: str
     created_at: datetime
     updated_at: datetime

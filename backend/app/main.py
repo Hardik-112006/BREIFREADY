@@ -32,7 +32,8 @@ from routes import (
     scenarios as api_scenarios,
     scope as api_scope,
     users as api_users,
-    workflow as api_workflow,
+    discovery,
+    intelligence,
 )
 
 settings = get_settings()
@@ -90,9 +91,13 @@ def create_application() -> FastAPI:
         api_scope.router,
         api_briefs.router,
         api_approvals.router,
-        api_workflow.router,
     ):
         app.include_router(router)
+
+    # Discovery and analysis endpoints share one implementation under both prefixes
+    for base in ("/api", prefix):
+        app.include_router(discovery.router, prefix=base)
+        app.include_router(intelligence.router, prefix=base)
 
     @app.get("/health", tags=["Health"])
     def health_check() -> dict[str, str]:

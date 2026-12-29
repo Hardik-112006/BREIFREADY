@@ -6,6 +6,7 @@ import { ErrorState, LoadingState } from '../components/ui/States';
 import StatusBadge from '../components/ui/StatusBadge';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
+import { analysisService, errorMessage } from '../services/analysisService';
 import { scopeService } from '../services/briefService';
 import { formatCurrency } from '../utils/formatters';
 
@@ -22,6 +23,8 @@ export default function ScopeGuardPage() {
     impact_cost: '0',
     impact_timeline_days: '0',
   });
+  const [analyzing, setAnalyzing] = useState(false);
+  const [verdict, setVerdict] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -64,6 +67,7 @@ export default function ScopeGuardPage() {
       impact_timeline_days: Number(changeForm.impact_timeline_days) || 0,
     });
     addToast('Scope change logged.');
+    setVerdict(null);
     setChangeForm({
       change_title: '',
       description: '',
@@ -72,6 +76,37 @@ export default function ScopeGuardPage() {
       impact_timeline_days: '0',
     });
     load();
+  };
+
+  const handleAnalyze = async () => {
+    setAnalyzing(true);
+    try {
+      const { data } = await analysisService.analyzeScope(projectId, {
+        change_description: changeForm.change_title,
+      });
+      setVerdict(data);
+      setChangeForm((prev) => ({
+        ...prev,
+        description: data.impact_notes,
+        impact_hours: String(data.impact_hours),
+        impact_cost: String(data.impact_cost),
+        impact_timeline_days: String(data.impact_timeline_days),
+      }));
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not analyze the change. Try again.'), 'error');
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const handleDecision = async (changeId, status) => {
+    try {
+      await scopeService.updateChange(projectId, changeId, { status });
+      addToast(`Change ${status}.`);
+      load();
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not save the decision.'), 'error');
+    }
   };
 
   return (
@@ -120,7 +155,7 @@ export default function ScopeGuardPage() {
                 required
                 value={changeForm.change_title}
                 onChange={(e) => setChangeForm({ ...changeForm, change_title: e.target.value })}
-                placeholder="Change request title..."
+                placeholder="Describe the change the client wants..."
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
               <div className="grid grid-cols-3 gap-2">
@@ -135,7 +170,7 @@ export default function ScopeGuardPage() {
                   type="number"
                   value={changeForm.impact_cost}
                   onChange={(e) => setChangeForm({ ...changeForm, impact_cost: e.target.value })}
-                  placeholder="+Cost ($)"
+                  placeholder="+Cost"
                   className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
                 <input
@@ -148,7 +183,22 @@ export default function ScopeGuardPage() {
                   className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
-              <Button type="submit">Log Scope Change</Button>
+              {verdict && (
+                <p className="text-xs text-navy-800 bg-cream-100 rounded-lg px-3 py-2">
+                  <strong>{verdict.is_out_of_scope ? 'New work.' : 'Already covered.'}</strong>{' '}
+                  {verdict.impact_notes}
+                </p>
+              )}
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={handleAnalyze}
+                  disabled={analyzing || changeForm.change_title.trim().length < 3}
+                >
+                  {analyzing ? 'Checking...' : 'Check impact'}
+                </Button>
+                <Button type="submit">Log Scope Change</Button>
+              </div>
             </form>
             <div className="space-y-2">
               {changes.map((chg) => (
@@ -161,6 +211,16 @@ export default function ScopeGuardPage() {
                     Impact: +{chg.impact_hours}h | +{formatCurrency(chg.impact_cost)} | +
                     {chg.impact_timeline_days} days
                   </p>
+                  {chg.status === 'pending' && (
+                    <div className="flex gap-3 pt-1 font-semibold">
+                      <button type="button" className="text-teal-700" onClick={() => handleDecision(chg.id, 'approved')}>
+                        Approve
+                      </button>
+                      <button type="button" className="text-rose-700" onClick={() => handleDecision(chg.id, 'rejected')}>
+                        Reject
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
               {changes.length === 0 && (

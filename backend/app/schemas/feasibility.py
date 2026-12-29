@@ -47,5 +47,6 @@ class FeasibilityRead(BaseModel):
     risk_summary: Optional[str] = None
     recommendations: Optional[str] = None
     status: str
+    origin: str
     created_at: datetime
     updated_at: datetime

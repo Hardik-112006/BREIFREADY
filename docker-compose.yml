@@ -23,6 +23,8 @@ services:
     container_name: briefready-backend
     env_file:
       - .env.example
+      - path: .env
+        required: false
     environment:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-briefready}:${POSTGRES_PASSWORD:-briefready_dev_pass}@db:5432/${POSTGRES_DB:-briefready_db}
     ports:

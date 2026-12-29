@@ -61,6 +61,7 @@ def update_scenario(
         raise ResourceNotFoundError("Scenario", scenario_id)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(item, field, value)
+    item.origin = "manual"  # keep human edits when the analysis is re-run
     db.commit()
     db.refresh(item)
     return ScenarioRead.model_validate(item)

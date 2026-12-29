@@ -1,4 +1,4 @@
-"""BriefReady seven-agent skeleton architecture package."""
+"""BriefReady seven-agent package."""
 
 from agents.orchestrator import OrchestratorAgent
 from agents.questions import QuestionsAgent

@@ -34,6 +34,9 @@ class Requirement(TimestampMixin, Base):
     priority: Mapped[str] = mapped_column(String(30), default="medium", nullable=False)
     confidence_score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     status: Mapped[str] = mapped_column(String(50), default="open", nullable=False)
+    origin: Mapped[str] = mapped_column(
+        String(20), default="manual", server_default="manual", nullable=False
+    )  # manual | analysis (analysis rows are replaced when the analysis is re-run)
 
     project: Mapped["Project"] = relationship("Project", back_populates="requirements")
     evidence_items: Mapped[List["Evidence"]] = relationship(
@@ -67,6 +70,9 @@ class Evidence(TimestampMixin, Base):
     has_contradiction: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     validation_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(50), default="pending", nullable=False)
+    origin: Mapped[str] = mapped_column(
+        String(20), default="manual", server_default="manual", nullable=False
+    )  # manual | analysis (analysis rows are replaced when the analysis is re-run)
 
     project: Mapped["Project"] = relationship("Project", back_populates="evidence_items")
     requirement: Mapped[Optional["Requirement"]] = relationship(
@@ -96,6 +102,9 @@ class Question(TimestampMixin, Base):
     rank_order: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     answer_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(50), default="unanswered", nullable=False)
+    origin: Mapped[str] = mapped_column(
+        String(20), default="manual", server_default="manual", nullable=False
+    )  # manual | analysis (analysis rows are replaced when the analysis is re-run)
 
     project: Mapped["Project"] = relationship("Project", back_populates="questions")
     requirement: Mapped[Optional["Requirement"]] = relationship(
@@ -122,5 +131,8 @@ class Scenario(TimestampMixin, Base):
     client_decision: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     risk_level: Mapped[str] = mapped_column(String(30), default="medium", nullable=False)
     status: Mapped[str] = mapped_column(String(50), default="pending", nullable=False)
+    origin: Mapped[str] = mapped_column(
+        String(20), default="manual", server_default="manual", nullable=False
+    )  # manual | analysis (analysis rows are replaced when the analysis is re-run)
 
     project: Mapped["Project"] = relationship("Project", back_populates="scenarios")

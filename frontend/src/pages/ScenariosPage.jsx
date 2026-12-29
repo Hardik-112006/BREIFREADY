@@ -7,14 +7,25 @@ import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
 import StatusBadge from '../components/ui/StatusBadge';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
+import { analysisService, errorMessage, sourceMessage } from '../services/analysisService';
 import { scenarioService } from '../services/requirementService';
 import { validateRequired } from '../utils/validators';
 
-const CHOICE_OPTIONS = [
+const DEFAULT_OPTIONS = [
   'Handle gracefully with retry & user notice',
   'Block action and require manual admin review',
   'Defer to Phase 2 / out of initial MVP scope',
 ];
+
+function optionsFor(scenario) {
+  try {
+    const options = JSON.parse(scenario.available_options);
+    if (Array.isArray(options) && options.length > 0) return options;
+  } catch {
+    // Older or hand-written scenarios may have no option list.
+  }
+  return DEFAULT_OPTIONS;
+}
 
 export default function ScenariosPage() {
   const { projectId } = useParams();
@@ -27,6 +38,7 @@ export default function ScenariosPage() {
     risk_level: 'medium',
   });
   const [errors, setErrors] = useState({});
+  const [generating, setGenerating] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -69,12 +81,32 @@ export default function ScenariosPage() {
     load();
   };
 
+  const handleGenerate = async () => {
+    setGenerating(true);
+    try {
+      const { data } = await analysisService.generateScenarios(projectId);
+      addToast(sourceMessage(data), 'info');
+      load();
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not generate scenarios. Try again.'), 'error');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   return (
     <AppLayout>
-      <h1 className="text-2xl font-extrabold text-navy-900 mb-1">ScenarioStress</h1>
-      <p className="text-sm text-navy-700/70 mb-6">
-        Client-friendly multiple-choice edge-case scenarios to surface hidden assumptions.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl font-extrabold text-navy-900">ScenarioStress</h1>
+          <p className="text-sm text-navy-700">
+            Edge cases as multiple-choice questions, to surface hidden assumptions.
+          </p>
+        </div>
+        <Button variant="accent" onClick={handleGenerate} disabled={generating}>
+          {generating ? 'Generating...' : 'Generate scenarios'}
+        </Button>
+      </div>
 
       <Card className="mb-6">
         <form onSubmit={handleAdd} className="space-y-3">
@@ -142,7 +174,7 @@ export default function ScenariosPage() {
               <h3 className="text-sm font-bold text-navy-900">{sc.title}</h3>
               <p className="text-xs text-navy-700/80 mt-1 mb-3">{sc.scenario_prompt}</p>
               <div className="space-y-1.5">
-                {CHOICE_OPTIONS.map((opt) => (
+                {optionsFor(sc).map((opt) => (
                   <button
                     key={opt}
                     type="button"

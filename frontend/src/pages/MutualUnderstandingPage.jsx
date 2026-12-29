@@ -8,36 +8,15 @@ import { ErrorState, LoadingState } from '../components/ui/States';
 import StatusBadge from '../components/ui/StatusBadge';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
-import { approvalService, briefService } from '../services/briefService';
+import { analysisService } from '../services/analysisService';
+import { approvalService } from '../services/briefService';
 import { validateRequired } from '../utils/validators';
-
-// Clearly identified mock comparison data used until a dedicated expectation-diff endpoint is implemented.
-const MOCK_EXPECTATION_DIFFS = [
-  {
-    topic: 'Authentication & SSO',
-    clientExpectation: 'Simple email login for customers',
-    developerUnderstanding: 'Email/password + JWT with optional Google OAuth2 in Phase 2',
-    status: 'confirmed',
-  },
-  {
-    topic: 'Launch Performance Target',
-    clientExpectation: '"Very fast" page loads under heavy traffic',
-    developerUnderstanding: 'Sub-300ms API P95 up to 500 concurrent users',
-    status: 'unclear',
-  },
-  {
-    topic: 'Data Export & Audit Logs',
-    clientExpectation: 'Not mentioned in initial email',
-    developerUnderstanding: 'CSV export + immutable approval audit trail included',
-    status: 'missing',
-  },
-];
 
 export default function MutualUnderstandingPage() {
   const { projectId } = useParams();
   const { addToast } = useToast();
   const [responses, setResponses] = useState([]);
-  const [score, setScore] = useState(0);
+  const [result, setResult] = useState({ score: 0, breakdown: [], comparison: [] });
   const [form, setForm] = useState({
     responder_name: '',
     response_summary: '',
@@ -52,14 +31,12 @@ export default function MutualUnderstandingPage() {
     setLoading(true);
     setError('');
     try {
-      const [respRes, briefRes] = await Promise.all([
+      const [respRes, scoreRes] = await Promise.all([
         approvalService.listResponses(projectId),
-        briefService.list(projectId),
+        analysisService.understanding(projectId),
       ]);
       setResponses(respRes.data);
-      const latestBriefScore = briefRes.data[0]?.mutual_understanding_score;
-      const latestClientScore = respRes.data[0]?.understanding_rating;
-      setScore(latestClientScore ?? latestBriefScore ?? 78);
+      setResult(scoreRes.data);
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to load mutual understanding data.');
     } finally {
@@ -110,13 +87,25 @@ export default function MutualUnderstandingPage() {
       {!loading && error && <ErrorState message={error} onRetry={load} />}
       {!loading && !error && (
         <div className="space-y-6">
-          <MutualUnderstandingGauge score={score} />
+          <MutualUnderstandingGauge score={result.score} />
+          {result.breakdown.length > 0 && (
+            <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-navy-800">
+              {result.breakdown.map((part) => (
+                <li key={part.name}>
+                  {part.name}: <strong>{part.percent}%</strong>
+                </li>
+              ))}
+            </ul>
+          )}
 
           <Card
             title="Expectation Comparison"
-            subtitle="Preview comparison matrix (mock placeholder until diff endpoint is added)"
+            subtitle="Items that still need agreement come first."
           >
-            <div className="overflow-x-auto">
+            {result.comparison.length === 0 && (
+              <p className="text-sm text-navy-700">Run the analysis to compare expectations.</p>
+            )}
+            <div className="overflow-x-auto max-h-[32rem] overflow-y-auto">
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-xs uppercase text-navy-700/70">
@@ -127,11 +116,11 @@ export default function MutualUnderstandingPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {MOCK_EXPECTATION_DIFFS.map((row) => (
-                    <tr key={row.topic}>
+                  {result.comparison.map((row) => (
+                    <tr key={row.requirement_id}>
                       <td className="py-3 pr-4 font-semibold text-navy-900">{row.topic}</td>
-                      <td className="py-3 pr-4 text-navy-700">{row.clientExpectation}</td>
-                      <td className="py-3 pr-4 text-navy-700">{row.developerUnderstanding}</td>
+                      <td className="py-3 pr-4 text-navy-700">{row.client_expectation}</td>
+                      <td className="py-3 pr-4 text-navy-700">{row.developer_understanding}</td>
                       <td className="py-3">
                         <StatusBadge value={row.status} />
                       </td>

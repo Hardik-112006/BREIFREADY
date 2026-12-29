@@ -1,5 +1,6 @@
 """Deterministic validation helpers for quotes, vague terms, and project ownership."""
 
+import re
 from typing import List
 
 from fastapi import HTTPException, status
@@ -8,7 +9,10 @@ from sqlalchemy.orm import Session
 from app.models.project import Project
 from app.models.user import User
 
-DEFAULT_VAGUE_WORDS = ("fast", "modern", "user-friendly", "asap", "soon", "scalable", "seamless")
+DEFAULT_VAGUE_WORDS = (
+    "fast", "modern", "user-friendly", "asap", "soon", "scalable", "seamless", "easy", "simple",
+    "nice", "robust", "flexible", "intuitive", "cheap", "etc", "and so on",
+)
 
 
 def assert_project_owner(db: Session, project_id: int, current_user: User) -> Project:
@@ -30,4 +34,6 @@ def assert_project_owner(db: Session, project_id: int, current_user: User) -> Pr
 def detect_vague_terms(text: str) -> List[str]:
     """Return deterministic list of common ambiguous terms found in text."""
     lowered = (text or "").lower()
-    return [word for word in DEFAULT_VAGUE_WORDS if word in lowered]
+    return [
+        word for word in DEFAULT_VAGUE_WORDS if re.search(rf"(?<!\w){re.escape(word)}(?!\w)", lowered)
+    ]

@@ -60,6 +60,7 @@ def update_requirement(
         raise ResourceNotFoundError("Requirement", requirement_id)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(item, field, value)
+    item.origin = "manual"  # keep human edits when the analysis is re-run
     db.commit()
     db.refresh(item)
     return RequirementRead.model_validate(item)

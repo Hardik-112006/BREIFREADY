@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
 import StatusBadge from '../components/ui/StatusBadge';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
+import { analysisService, errorMessage, sourceMessage } from '../services/analysisService';
 import { questionService } from '../services/requirementService';
 
 export default function QuestionsPage() {
@@ -14,6 +15,7 @@ export default function QuestionsPage() {
   const [questions, setQuestions] = useState([]);
   const [questionText, setQuestionText] = useState('');
   const [rationale, setRationale] = useState('');
+  const [generating, setGenerating] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -53,12 +55,32 @@ export default function QuestionsPage() {
     load();
   };
 
+  const handleGenerate = async () => {
+    setGenerating(true);
+    try {
+      const { data } = await analysisService.generateQuestions(projectId);
+      addToast(sourceMessage(data), 'info');
+      load();
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not generate questions. Try again.'), 'error');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   return (
     <AppLayout>
-      <h1 className="text-2xl font-extrabold text-navy-900 mb-1">Question Manager</h1>
-      <p className="text-sm text-navy-700/70 mb-6">
-        Ranked clarification questions for resolving unclear and missing requirements.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl font-extrabold text-navy-900">Question Manager</h1>
+          <p className="text-sm text-navy-700">
+            Follow-up questions for what the questionnaire left open.
+          </p>
+        </div>
+        <Button variant="accent" onClick={handleGenerate} disabled={generating}>
+          {generating ? 'Generating...' : 'Generate questions'}
+        </Button>
+      </div>
 
       <Card className="mb-6">
         <form onSubmit={handleCreate} className="space-y-3">

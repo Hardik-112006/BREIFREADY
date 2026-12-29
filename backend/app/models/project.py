@@ -9,6 +9,7 @@ from app.db.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
     from app.models.brief import ApprovalRecord, BriefVersion, ClientResponse
+    from app.models.discovery import DiscoverySession
     from app.models.feasibility import ApprovedScope, FeasibilityAssessment, ScopeChange
     from app.models.requirement import Evidence, Question, Requirement, Scenario
     from app.models.user import User
@@ -65,6 +66,9 @@ class Project(TimestampMixin, Base):
     )
     approval_records: Mapped[List["ApprovalRecord"]] = relationship(
         "ApprovalRecord", back_populates="project", cascade="all, delete-orphan"
+    )
+    discovery_session: Mapped[Optional["DiscoverySession"]] = relationship(
+        "DiscoverySession", back_populates="project", cascade="all, delete-orphan", uselist=False
     )
 
 

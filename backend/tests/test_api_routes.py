@@ -1,8 +1,10 @@
 """Tests for /api/* resource routers, middleware headers, and Gemini service interface."""
 
 from fastapi.testclient import TestClient
+from pydantic import BaseModel
+import pytest
 
-from services.gemini_service import GeminiService
+from services.gemini_service import GeminiError, GeminiService
 
 
 def test_api_routers_end_to_end_crud(client: TestClient) -> None:
@@ -113,9 +115,8 @@ def test_api_routers_end_to_end_crud(client: TestClient) -> None:
     assert approval.json()["decision"] == "approved"
 
 
-def test_gemini_service_extraction_interface() -> None:
+def test_gemini_service_without_key_reports_and_refuses() -> None:
     service = GeminiService(api_key="")
-    result = service.extract_requirements_interface(project_id=1, raw_text="Need login page.")
-    assert result["status"] == "placeholder"
-    assert result["configured"] is False
-    assert "extracted" in result
+    assert service.status_report()["configured"] is False
+    with pytest.raises(GeminiError):
+        service.generate_json("hello", BaseModel)

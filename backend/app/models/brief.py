@@ -27,11 +27,6 @@ class BriefVersion(TimestampMixin, Base):
         index=True,
         nullable=False,
     )
-    question_id: Mapped[Optional[int]] = mapped_column(
-        ForeignKey("questions.id", ondelete="SET NULL"),
-        index=True,
-        nullable=True,
-    )
     version_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     title: Mapped[str] = mapped_column(String(250), nullable=False)
     content_markdown: Mapped[str] = mapped_column(Text, nullable=False)
@@ -81,11 +76,6 @@ class ApprovalRecord(TimestampMixin, Base):
         ForeignKey("projects.id", ondelete="CASCADE"),
         index=True,
         nullable=False,
-    )
-    question_id: Mapped[Optional[int]] = mapped_column(
-        ForeignKey("questions.id", ondelete="SET NULL"),
-        index=True,
-        nullable=True,
     )
     brief_version_id: Mapped[int] = mapped_column(
         ForeignKey("brief_versions.id", ondelete="CASCADE"),

@@ -28,7 +28,7 @@ export default function DashboardPage() {
   }, []);
 
   const approvedCount = projects.filter((p) => p.status === 'approved').length;
-  const draftCount = projects.filter((p) => p.status === 'draft').length;
+  const draftCount = projects.filter((p) => p.status !== 'approved').length;
 
   return (
     <AppLayout>
@@ -102,7 +102,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
                   <Link
-                    to={`/projects/${project.id}/request`}
+                    to={`/projects/${project.id}/discovery`}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-600 hover:text-teal-700"
                   >
                     Open Workspace <ArrowRight className="h-3.5 w-3.5" />

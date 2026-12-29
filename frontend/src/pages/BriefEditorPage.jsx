@@ -8,6 +8,7 @@ import { ErrorState, LoadingState } from '../components/ui/States';
 import StatusBadge from '../components/ui/StatusBadge';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
+import { analysisService, errorMessage } from '../services/analysisService';
 import { briefService } from '../services/briefService';
 
 export default function BriefEditorPage() {
@@ -18,7 +19,8 @@ export default function BriefEditorPage() {
   const [content, setContent] = useState(
     '# Project Brief\n\n## Confirmed Scope\n- ...\n\n## Exclusions\n- ...'
   );
-  const [score, setScore] = useState(80);
+  const [score, setScore] = useState(0);
+  const [generating, setGenerating] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -53,6 +55,19 @@ export default function BriefEditorPage() {
     load();
   };
 
+  const handleGenerate = async () => {
+    setGenerating(true);
+    try {
+      await analysisService.generateBrief(projectId);
+      addToast('New brief version created from the checked requirements.');
+      load();
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not generate the brief. Try again.'), 'error');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   return (
     <AppLayout>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -62,12 +77,17 @@ export default function BriefEditorPage() {
             Edit the structured project brief and create versioned snapshots for sign-off.
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+        <Button variant="accent" onClick={handleGenerate} disabled={generating}>
+          {generating ? 'Generating...' : 'Generate brief'}
+        </Button>
         <Link
           to={`/projects/${projectId}/understanding`}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-navy-900 hover:bg-cream-50"
         >
           <Handshake className="h-3.5 w-3.5 text-teal-600" /> Mutual Understanding
         </Link>
+        </div>
       </div>
 
       {loading && <LoadingState />}
@@ -110,7 +130,7 @@ export default function BriefEditorPage() {
                 </label>
                 <textarea
                   required
-                  rows={10}
+                  rows={22}
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono"

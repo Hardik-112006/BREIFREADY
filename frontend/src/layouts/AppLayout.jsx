@@ -11,6 +11,7 @@ import {
   ListChecks,
   LogOut,
   Menu,
+  MessagesSquare,
   PlusCircle,
   Quote,
   Settings,
@@ -75,6 +76,9 @@ export default function AppLayout({ children }) {
             <p className="px-3 text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-2">
               Project #{projectId}
             </p>
+            <NavLink to={`/projects/${projectId}/discovery`} className={navClass} onClick={() => setMobileOpen(false)}>
+              <MessagesSquare className="h-4 w-4" /> Client Discovery
+            </NavLink>
             <NavLink to={`/projects/${projectId}/request`} className={navClass} onClick={() => setMobileOpen(false)}>
               <FileText className="h-4 w-4" /> Request Editor
             </NavLink>

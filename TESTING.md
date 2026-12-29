@@ -9,7 +9,7 @@ cd backend
 # Activate virtual environment
 # Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
-pytest -v
+pytest -v            # or, faster: pip install pytest-xdist && pytest -n 4
 ```
 
 ### Backend Test Modules (`backend/tests/`)
@@ -24,11 +24,13 @@ pytest -v
 - `test_scope.py` — ScopeGuard baseline and scope change tracking
 - `test_briefs.py` — Brief version auto-incrementing
 - `test_approvals.py` — Approval decisions updating brief and project status
-- `test_database.py` — All 13 SQLAlchemy tables, seed data, and `/api/*` route registration
-- `test_agents_skeleton.py` — Seven-agent imports, initialization, and placeholder interfaces
-- `test_workflow_integration.py` — Orchestrator placeholder pipeline & cross-user isolation
+- `test_database.py` — Seed data across the core tables, and `/api/*` route registration
+- `test_agents.py` — Each agent's rules: quote matching, ranking, estimates, scope checks
+- `test_discovery_engine.py` — Branch conditions, narrowing, stale answers, 150 random walks through the bank
+- `test_discovery_flow.py` — Questionnaire to approved brief, invented AI quotes, Gemini failure, client link, access control
+- `test_workflow_integration.py` — Orchestrator pipeline & cross-user isolation
 
-> Note: Agent tests validate skeleton interfaces and explicit `"placeholder"` status only; AI reasoning is not yet implemented.
+> Tests never call the real Gemini API. `conftest.py` clears the key, and AI answers are faked.
 
 ---
 
@@ -44,12 +46,13 @@ npm run build
 - `LandingPage.test.jsx` — Brand, core principle, and CTA rendering
 - `AuthPages.test.jsx` — Login and Registration form rendering
 - `DashboardAndStates.test.jsx` — Reusable Card, Button, Modal, StatusBadge, Gauge, Loading/Error/Empty states
+- `Discovery.test.jsx` — Question card, narrowing questionnaire, client link, analysis hand-off
 - `PagesAndNavigation.test.jsx` — Dashboard, API error state, NewProject, Requirement sections, Questions, Brief editor, and AppLayout navigation
 
 ---
 
 ## 3. Quality Assurance Checklist
 
-- Backend imports, 13 ORM models, and `/api/*` + `/api/v1/*` route registration verified via `test_database.py`.
+- Backend imports, 15 ORM models, and `/api/*` + `/api/v1/*` route registration verified via `test_database.py`.
 - Environment template verified in `.env.example` (no real API keys or secrets committed).
 - Docker & Compose configuration verified in `docker-compose.yml`, `backend/Dockerfile`, and `frontend/Dockerfile`.

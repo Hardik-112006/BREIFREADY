@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
 import StatusBadge from '../components/ui/StatusBadge';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
+import { analysisService, errorMessage, sourceMessage } from '../services/analysisService';
 import { feasibilityService } from '../services/briefService';
 import { formatCurrency } from '../utils/formatters';
 
@@ -21,6 +22,9 @@ export default function RealityCheckPage() {
     feasibility_score: '75',
     risk_summary: '',
   });
+  const [generating, setGenerating] = useState(false);
+  const [estimate, setEstimate] = useState(null);
+  const [inputs, setInputs] = useState({ client_budget: '', client_timeline_weeks: '', hourly_rate: '' });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -53,6 +57,24 @@ export default function RealityCheckPage() {
     load();
   };
 
+  const handleEstimate = async (e) => {
+    e.preventDefault();
+    setGenerating(true);
+    try {
+      const values = Object.fromEntries(
+        Object.entries(inputs).map(([key, value]) => [key, value === '' ? null : Number(value)])
+      );
+      const { data } = await analysisService.realityCheck(projectId, values);
+      setEstimate(data);
+      addToast(sourceMessage(data), 'info');
+      load();
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not run the check. Try again.'), 'error');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   return (
     <AppLayout>
       <h1 className="text-2xl font-extrabold text-navy-900 mb-1">RealityCheck Feasibility</h1>
@@ -60,21 +82,68 @@ export default function RealityCheckPage() {
         Compare client budget and timeline expectations against realistic delivery estimates.
       </p>
 
-      <Card className="mb-6">
+      <Card
+        className="mb-6"
+        title="Run RealityCheck"
+        subtitle="Leave a field empty to use the discovery answers and your default rate."
+      >
+        <form onSubmit={handleEstimate} className="grid sm:grid-cols-4 gap-3 items-end">
+          {[
+            ['client_budget', 'Client budget', 1],
+            ['client_timeline_weeks', 'Weeks available', 0],
+            ['hourly_rate', 'Your hourly rate', 1],
+          ].map(([key, label, min]) => (
+            <label key={key} className="text-xs font-semibold text-navy-900">
+              {label}
+              <input
+                type="number"
+                min={min}
+                value={inputs[key]}
+                onChange={(e) => setInputs({ ...inputs, [key]: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal"
+              />
+            </label>
+          ))}
+          <Button type="submit" disabled={generating}>
+            {generating ? 'Checking...' : 'Check feasibility'}
+          </Button>
+        </form>
+        {estimate && (
+          <table className="mt-4 w-full max-w-md text-sm">
+            <caption className="text-left text-xs text-navy-700 mb-1">
+              Effort at {formatCurrency(estimate.hourly_rate)} per hour. Advisory, not a quote.
+            </caption>
+            <tbody className="divide-y divide-slate-100">
+              {estimate.breakdown.map((row) => (
+                <tr key={row.item}>
+                  <td className="py-1.5 text-navy-800">{row.item}</td>
+                  <td className="py-1.5 text-right tabular-nums">{row.hours} h</td>
+                </tr>
+              ))}
+              <tr className="font-bold text-navy-900">
+                <td className="py-1.5">Total</td>
+                <td className="py-1.5 text-right tabular-nums">{estimate.estimated_hours} h</td>
+              </tr>
+            </tbody>
+          </table>
+        )}
+      </Card>
+
+      <Card className="mb-6" title="Record your own assessment">
         <form onSubmit={handleCreate} className="space-y-3">
           <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <input
               type="number"
               value={form.client_budget}
               onChange={(e) => setForm({ ...form, client_budget: e.target.value })}
-              placeholder="Client Budget ($)"
+              placeholder="Client budget"
               className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
             <input
               type="number"
               value={form.estimated_budget}
               onChange={(e) => setForm({ ...form, estimated_budget: e.target.value })}
-              placeholder="Est. Budget ($)"
+              placeholder="Est. budget"
               className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
             <input
@@ -135,6 +204,13 @@ export default function RealityCheckPage() {
               </div>
               {item.risk_summary && (
                 <p className="text-sm text-navy-800 mt-3">{item.risk_summary}</p>
+              )}
+              {item.recommendations && (
+                <ul className="mt-2 list-disc pl-5 text-sm text-navy-800">
+                  {item.recommendations.split('\n').map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
               )}
             </Card>
           ))}

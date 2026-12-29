@@ -6,9 +6,8 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
-from app.core.exceptions import ResourceNotFoundError
 from app.db.session import get_db
-from app.models.brief import ApprovalRecord, BriefVersion, ClientResponse
+from app.models.brief import ApprovalRecord, ClientResponse
 from app.models.user import User
 from app.schemas.approval import (
     ApprovalCreate,
@@ -16,6 +15,7 @@ from app.schemas.approval import (
     ClientResponseCreate,
     ClientResponseRead,
 )
+from app.services.analysis import record_approval
 from validators.request_validators import assert_project_owner
 
 router = APIRouter(prefix="/api/approvals", tags=["Approvals (/api/approvals)"])
@@ -45,27 +45,7 @@ def create_approval(
     current_user: User = Depends(get_current_user),
 ) -> ApprovalRead:
     project = assert_project_owner(db, project_id, current_user)
-    brief = (
-        db.query(BriefVersion)
-        .filter(
-            BriefVersion.id == payload.brief_version_id,
-            BriefVersion.project_id == project_id,
-        )
-        .first()
-    )
-    if brief is None:
-        raise ResourceNotFoundError("BriefVersion", payload.brief_version_id)
-
-    record = ApprovalRecord(project_id=project_id, **payload.model_dump())
-    if payload.decision == "approved":
-        brief.status = "approved"
-        project.status = "approved"
-    elif payload.decision == "changes_requested":
-        brief.status = "changes_requested"
-
-    db.add(record)
-    db.commit()
-    db.refresh(record)
+    record = record_approval(db, project, payload.model_dump())
     return ApprovalRead.model_validate(record)
 
 

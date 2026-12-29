@@ -17,7 +17,7 @@ def _register_and_get_headers(client: TestClient, email: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {res.json()['access_token']}"}
 
 
-def test_orchestrator_seven_agent_placeholder_pipeline(client: TestClient) -> None:
+def test_orchestrator_pipeline_from_client_message(client: TestClient) -> None:
     headers = _register_and_get_headers(client, "owner@briefready.dev")
     proj = client.post(
         "/api/v1/projects",
@@ -29,20 +29,20 @@ def test_orchestrator_seven_agent_placeholder_pipeline(client: TestClient) -> No
 
     client.post(
         f"/api/v1/projects/{pid}/requests",
-        json={"source_type": "email", "raw_content": "Build an analytics dashboard."},
+        json={"source_type": "email", "raw_content": "We need an analytics dashboard for sales."},
         headers=headers,
     )
 
     v1_run = client.post(f"/api/v1/projects/{pid}/workflow/run", headers=headers)
     assert v1_run.status_code == 200
     v1_data = v1_run.json()
-    assert v1_data["status"] == "placeholder"
-    assert v1_data["summary"]["ai_implemented"] is False
+    assert v1_data["status"] == "completed"
+    assert v1_data["summary"]["source"] == "rules"  # no Gemini key in tests
     assert len(v1_data["executed_agents"]) == 6
+    assert v1_data["brief_id"] is not None or v1_data["summary"]["counts"]["confirmed"] == 0
 
     api_run = client.post(f"/api/workflow/run?project_id={pid}", headers=headers)
     assert api_run.status_code == 200
-    assert api_run.json()["ai_implemented"] is False
 
 
 def test_project_data_isolation_across_users(client: TestClient) -> None:

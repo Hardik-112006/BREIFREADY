@@ -1,6 +1,7 @@
 """Pytest fixtures for BriefReady backend tests using an isolated SQLite test database."""
 
 from collections.abc import Generator
+import os
 import sys
 from pathlib import Path
 
@@ -13,6 +14,8 @@ from sqlalchemy.pool import StaticPool
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
+
+os.environ["GEMINI_API_KEY"] = ""  # tests must never call the real API, even with a local .env
 
 import app.models  # noqa: E402, F401
 from app.db.base import Base  # noqa: E402

@@ -2,7 +2,9 @@ import React from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ApprovalHistoryPage from '../pages/ApprovalHistoryPage';
 import BriefEditorPage from '../pages/BriefEditorPage';
+import ClientDiscoveryPage from '../pages/ClientDiscoveryPage';
 import DashboardPage from '../pages/DashboardPage';
+import DiscoveryPage from '../pages/DiscoveryPage';
 import EvidenceViewerPage from '../pages/EvidenceViewerPage';
 import LandingPage from '../pages/LandingPage';
 import LoginPage from '../pages/LoginPage';
@@ -24,6 +26,7 @@ export default function AppRoutes() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/client/:token" element={<ClientDiscoveryPage />} />
 
       <Route
         path="/dashboard"
@@ -38,6 +41,14 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute>
             <NewProjectPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/projects/:projectId/discovery"
+        element={
+          <ProtectedRoute>
+            <DiscoveryPage />
           </ProtectedRoute>
         }
       />
