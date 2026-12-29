@@ -1,0 +1,88 @@
+"""Project and ProjectRequest ORM models."""
+
+from typing import TYPE_CHECKING, List, Optional
+
+from sqlalchemy import ForeignKey, Index, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base, TimestampMixin
+
+if TYPE_CHECKING:
+    from app.models.brief import ApprovalRecord, BriefVersion, ClientResponse
+    from app.models.feasibility import ApprovedScope, FeasibilityAssessment, ScopeChange
+    from app.models.requirement import Evidence, Question, Requirement, Scenario
+    from app.models.user import User
+
+
+class Project(TimestampMixin, Base):
+    """Top-level client project tracked in BriefReady."""
+
+    __tablename__ = "projects"
+    __table_args__ = (Index("ix_projects_owner_status", "owner_id", "status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    owner_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    client_name: Mapped[str] = mapped_column(String(150), nullable=False)
+    client_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(50), default="draft", index=True, nullable=False)
+
+    owner: Mapped["User"] = relationship("User", back_populates="projects")
+    requests: Mapped[List["ProjectRequest"]] = relationship(
+        "ProjectRequest", back_populates="project", cascade="all, delete-orphan"
+    )
+    requirements: Mapped[List["Requirement"]] = relationship(
+        "Requirement", back_populates="project", cascade="all, delete-orphan"
+    )
+    evidence_items: Mapped[List["Evidence"]] = relationship(
+        "Evidence", back_populates="project", cascade="all, delete-orphan"
+    )
+    questions: Mapped[List["Question"]] = relationship(
+        "Question", back_populates="project", cascade="all, delete-orphan"
+    )
+    scenarios: Mapped[List["Scenario"]] = relationship(
+        "Scenario", back_populates="project", cascade="all, delete-orphan"
+    )
+    feasibility_assessments: Mapped[List["FeasibilityAssessment"]] = relationship(
+        "FeasibilityAssessment", back_populates="project", cascade="all, delete-orphan"
+    )
+    approved_scopes: Mapped[List["ApprovedScope"]] = relationship(
+        "ApprovedScope", back_populates="project", cascade="all, delete-orphan"
+    )
+    scope_changes: Mapped[List["ScopeChange"]] = relationship(
+        "ScopeChange", back_populates="project", cascade="all, delete-orphan"
+    )
+    brief_versions: Mapped[List["BriefVersion"]] = relationship(
+        "BriefVersion", back_populates="project", cascade="all, delete-orphan"
+    )
+    client_responses: Mapped[List["ClientResponse"]] = relationship(
+        "ClientResponse", back_populates="project", cascade="all, delete-orphan"
+    )
+    approval_records: Mapped[List["ApprovalRecord"]] = relationship(
+        "ApprovalRecord", back_populates="project", cascade="all, delete-orphan"
+    )
+
+
+class ProjectRequest(TimestampMixin, Base):
+    """Raw client message, email, or project request submitted for analysis."""
+
+    __tablename__ = "project_requests"
+    __table_args__ = (Index("ix_project_requests_project_status", "project_id", "status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    source_type: Mapped[str] = mapped_column(String(50), default="email", nullable=False)
+    raw_content: Mapped[str] = mapped_column(Text, nullable=False)
+    sender_name: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    status: Mapped[str] = mapped_column(String(50), default="pending", nullable=False)
+
+    project: Mapped["Project"] = relationship("Project", back_populates="requests")
