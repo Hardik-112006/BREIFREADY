@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { authApi } from '../api/endpoints';
+import { authService } from '../services/authService';
 
 const AuthContext = createContext(null);
 
@@ -13,7 +13,7 @@ export function AuthProvider({ children }) {
       setLoading(false);
       return;
     }
-    authApi
+    authService
       .me()
       .then((res) => setUser(res.data))
       .catch(() => {
@@ -24,14 +24,14 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = async (credentials) => {
-    const res = await authApi.login(credentials);
+    const res = await authService.login(credentials);
     localStorage.setItem('briefready_token', res.data.access_token);
     setUser(res.data.user);
     return res.data.user;
   };
 
   const register = async (payload) => {
-    const res = await authApi.register(payload);
+    const res = await authService.register(payload);
     localStorage.setItem('briefready_token', res.data.access_token);
     setUser(res.data.user);
     return res.data.user;

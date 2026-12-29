@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import FormField from '../components/ui/FormField';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { validateEmail, validatePassword, validateRequired } from '../utils/validators';
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const { addToast } = useToast();
   const navigate = useNavigate();
   const [form, setForm] = useState({
     full_name: '',
@@ -12,18 +16,30 @@ export default function RegisterPage() {
     role: 'developer',
     organization: '',
   });
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    const nextErrors = {
+      full_name: validateRequired(form.full_name, 'Full name', 2),
+      email: validateEmail(form.email),
+      password: validatePassword(form.password),
+    };
+    if (nextErrors.full_name || nextErrors.email || nextErrors.password) {
+      setErrors(nextErrors);
+      return;
+    }
+    setErrors({});
+    setServerError('');
     setSubmitting(true);
     try {
       await register(form);
+      addToast('Account created successfully.');
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Registration failed. Please check your details.');
+      setServerError(err.response?.data?.detail || 'Registration failed. Please check your details.');
     } finally {
       setSubmitting(false);
     }
@@ -42,60 +58,44 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        {error && (
+        {serverError && (
           <div className="mb-4 rounded-lg bg-red-50 border border-red-200 p-3 text-xs font-medium text-red-700">
-            {error}
+            {serverError}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="full_name" className="block text-xs font-semibold text-navy-900 mb-1">
-              Full Name
-            </label>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <FormField label="Full Name" htmlFor="full_name" error={errors.full_name}>
             <input
               id="full_name"
-              required
               value={form.full_name}
               onChange={(e) => setForm({ ...form, full_name: e.target.value })}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               placeholder="Alex Morgan"
             />
-          </div>
-          <div>
-            <label htmlFor="email" className="block text-xs font-semibold text-navy-900 mb-1">
-              Email Address
-            </label>
+          </FormField>
+          <FormField label="Email Address" htmlFor="email" error={errors.email}>
             <input
               id="email"
               type="email"
-              required
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               placeholder="alex@teamcommit.dev"
             />
-          </div>
-          <div>
-            <label htmlFor="password" className="block text-xs font-semibold text-navy-900 mb-1">
-              Password (min 8 chars)
-            </label>
+          </FormField>
+          <FormField label="Password (min 8 chars)" htmlFor="password" error={errors.password}>
             <input
               id="password"
               type="password"
-              minLength={8}
-              required
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               placeholder="••••••••"
             />
-          </div>
+          </FormField>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="role" className="block text-xs font-semibold text-navy-900 mb-1">
-                Role
-              </label>
+            <FormField label="Role" htmlFor="role">
               <select
                 id="role"
                 value={form.role}
@@ -107,14 +107,8 @@ export default function RegisterPage() {
                 <option value="agency">Agency</option>
                 <option value="client">Client</option>
               </select>
-            </div>
-            <div>
-              <label
-                htmlFor="organization"
-                className="block text-xs font-semibold text-navy-900 mb-1"
-              >
-                Organization
-              </label>
+            </FormField>
+            <FormField label="Organization" htmlFor="organization">
               <input
                 id="organization"
                 value={form.organization}
@@ -122,7 +116,7 @@ export default function RegisterPage() {
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 placeholder="Team Commit2.0"
               />
-            </div>
+            </FormField>
           </div>
           <button
             type="submit"

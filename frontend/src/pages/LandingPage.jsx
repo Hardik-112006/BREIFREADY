@@ -1,6 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, FileCheck2, ShieldCheck, Sparkles } from 'lucide-react';
+import { BRAND } from '../assets/brand';
+
+const WORKFLOW_STEPS = [
+  '1. Client submits raw request',
+  '2. Requirements classified (Confirmed / Unclear / Missing)',
+  '3. Evidence quotes & contradictions checked',
+  '4. Ranked questions & edge-case scenarios',
+  '5. RealityCheck feasibility & ScopeGuard baseline',
+  '6. Brief edited, scored & client-approved',
+];
 
 export default function LandingPage() {
   return (
@@ -10,13 +20,10 @@ export default function LandingPage() {
           <div className="h-9 w-9 rounded-lg bg-teal-500 flex items-center justify-center text-navy-950 font-extrabold">
             B
           </div>
-          <span className="text-xl font-bold tracking-tight">BriefReady</span>
+          <span className="text-xl font-bold tracking-tight">{BRAND.name}</span>
         </div>
         <div className="flex items-center gap-3">
-          <Link
-            to="/login"
-            className="px-4 py-2 text-sm font-medium text-slate-200 hover:text-white"
-          >
+          <Link to="/login" className="px-4 py-2 text-sm font-medium text-slate-200 hover:text-white">
             Sign In
           </Link>
           <Link
@@ -31,7 +38,7 @@ export default function LandingPage() {
       <main className="max-w-6xl mx-auto px-6 py-16 md:py-24">
         <div className="max-w-3xl">
           <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-navy-800 border border-teal-500/30 text-lime-400 text-xs font-semibold mb-6">
-            <Sparkles className="h-3.5 w-3.5" /> AI suggests. Code checks. People decide.
+            <Sparkles className="h-3.5 w-3.5" /> {BRAND.tagline}
           </span>
           <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight leading-tight">
             Turn vague client requests into{' '}
@@ -85,6 +92,20 @@ export default function LandingPage() {
               <p className="mt-2 text-sm text-slate-300 leading-relaxed">{item.desc}</p>
             </div>
           ))}
+        </section>
+
+        <section className="mt-16 rounded-2xl bg-navy-900/70 border border-navy-800 p-6 md:p-8">
+          <h2 className="text-xl font-bold text-white mb-4">How BriefReady Works</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {WORKFLOW_STEPS.map((step) => (
+              <div
+                key={step}
+                className="rounded-xl bg-navy-950/70 border border-navy-800 px-4 py-3 text-xs font-semibold text-slate-200"
+              >
+                {step}
+              </div>
+            ))}
+          </div>
         </section>
       </main>
     </div>

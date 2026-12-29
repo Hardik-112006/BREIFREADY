@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { questionsApi } from '../api/endpoints';
-import Layout from '../components/Layout';
-import StatusBadge from '../components/ui/StatusBadge';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
+import StatusBadge from '../components/ui/StatusBadge';
+import { useToast } from '../context/ToastContext';
+import AppLayout from '../layouts/AppLayout';
+import { questionService } from '../services/requirementService';
 
 export default function QuestionsPage() {
   const { projectId } = useParams();
+  const { addToast } = useToast();
   const [questions, setQuestions] = useState([]);
   const [questionText, setQuestionText] = useState('');
   const [rationale, setRationale] = useState('');
@@ -15,7 +19,7 @@ export default function QuestionsPage() {
 
   const load = () => {
     setLoading(true);
-    questionsApi
+    questionService
       .list(projectId)
       .then((res) => setQuestions(res.data))
       .catch((err) => setError(err.response?.data?.detail || 'Failed to load questions.'))
@@ -28,55 +32,52 @@ export default function QuestionsPage() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
-    await questionsApi.create(projectId, {
+    if (questionText.trim().length < 3) return;
+    await questionService.create(projectId, {
       question_text: questionText,
       rationale: rationale || null,
       rank_order: questions.length + 1,
     });
+    addToast('Clarification question added.');
     setQuestionText('');
     setRationale('');
     load();
   };
 
   const handleAnswer = async (id, answerText) => {
-    await questionsApi.update(projectId, id, {
+    await questionService.update(projectId, id, {
       answer_text: answerText,
       status: answerText ? 'answered' : 'unanswered',
     });
+    addToast('Answer saved.');
     load();
   };
 
   return (
-    <Layout>
-      <h1 className="text-2xl font-extrabold text-navy-900 mb-1">Question Management</h1>
+    <AppLayout>
+      <h1 className="text-2xl font-extrabold text-navy-900 mb-1">Question Manager</h1>
       <p className="text-sm text-navy-700/70 mb-6">
         Ranked clarification questions for resolving unclear and missing requirements.
       </p>
 
-      <form
-        onSubmit={handleCreate}
-        className="rounded-2xl bg-white border border-slate-200 p-5 mb-6 space-y-3"
-      >
-        <input
-          required
-          value={questionText}
-          onChange={(e) => setQuestionText(e.target.value)}
-          placeholder="Clarification question for the client..."
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-        />
-        <input
-          value={rationale}
-          onChange={(e) => setRationale(e.target.value)}
-          placeholder="Why this matters (impact on scope/architecture)..."
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-        />
-        <button
-          type="submit"
-          className="px-4 py-2 rounded-lg bg-teal-500 text-navy-950 font-bold text-xs"
-        >
-          Add Ranked Question
-        </button>
-      </form>
+      <Card className="mb-6">
+        <form onSubmit={handleCreate} className="space-y-3">
+          <input
+            required
+            value={questionText}
+            onChange={(e) => setQuestionText(e.target.value)}
+            placeholder="Clarification question for the client..."
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          />
+          <input
+            value={rationale}
+            onChange={(e) => setRationale(e.target.value)}
+            placeholder="Why this matters (impact on scope/architecture)..."
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          />
+          <Button type="submit">Add Ranked Question</Button>
+        </form>
+      </Card>
 
       {loading && <LoadingState />}
       {!loading && error && <ErrorState message={error} onRetry={load} />}
@@ -86,14 +87,14 @@ export default function QuestionsPage() {
       {!loading && !error && questions.length > 0 && (
         <div className="space-y-3">
           {questions.map((q) => (
-            <div key={q.id} className="rounded-xl bg-white border border-slate-200 p-4 space-y-2">
-              <div className="flex items-center justify-between">
+            <Card key={q.id}>
+              <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-bold text-teal-600">Rank #{q.rank_order}</span>
                 <StatusBadge value={q.status} />
               </div>
               <p className="text-sm font-semibold text-navy-900">{q.question_text}</p>
-              {q.rationale && <p className="text-xs text-navy-700/70">{q.rationale}</p>}
-              <div className="pt-2">
+              {q.rationale && <p className="text-xs text-navy-700/70 mt-1">{q.rationale}</p>}
+              <div className="pt-3">
                 <input
                   defaultValue={q.answer_text || ''}
                   onBlur={(e) => handleAnswer(q.id, e.target.value)}
@@ -101,10 +102,10 @@ export default function QuestionsPage() {
                   className="w-full rounded-lg border border-slate-200 bg-cream-50 px-3 py-1.5 text-xs"
                 />
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}
-    </Layout>
+    </AppLayout>
   );
 }

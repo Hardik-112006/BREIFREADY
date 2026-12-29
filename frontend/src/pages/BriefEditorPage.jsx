@@ -1,13 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { briefsApi } from '../api/endpoints';
-import Layout from '../components/Layout';
+import { Link, useParams } from 'react-router-dom';
+import { Handshake } from 'lucide-react';
 import MutualUnderstandingGauge from '../components/MutualUnderstandingGauge';
-import StatusBadge from '../components/ui/StatusBadge';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
 import { ErrorState, LoadingState } from '../components/ui/States';
+import StatusBadge from '../components/ui/StatusBadge';
+import { useToast } from '../context/ToastContext';
+import AppLayout from '../layouts/AppLayout';
+import { briefService } from '../services/briefService';
 
 export default function BriefEditorPage() {
   const { projectId } = useParams();
+  const { addToast } = useToast();
   const [briefs, setBriefs] = useState([]);
   const [title, setTitle] = useState('Structured Project Brief');
   const [content, setContent] = useState(
@@ -19,7 +24,7 @@ export default function BriefEditorPage() {
 
   const load = () => {
     setLoading(true);
-    briefsApi
+    briefService
       .list(projectId)
       .then((res) => {
         setBriefs(res.data);
@@ -39,22 +44,31 @@ export default function BriefEditorPage() {
 
   const handleSaveVersion = async (e) => {
     e.preventDefault();
-    await briefsApi.create(projectId, {
+    await briefService.create(projectId, {
       title,
       content_markdown: content,
       mutual_understanding_score: Number(score) || 0,
     });
+    addToast('New brief version saved.');
     load();
   };
 
   return (
-    <Layout>
-      <h1 className="text-2xl font-extrabold text-navy-900 mb-1">
-        Project Brief Editor & Mutual Understanding
-      </h1>
-      <p className="text-sm text-navy-700/70 mb-6">
-        Edit the structured brief and track expectation alignment before client sign-off.
-      </p>
+    <AppLayout>
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl font-extrabold text-navy-900">Brief Editor</h1>
+          <p className="text-sm text-navy-700/70">
+            Edit the structured project brief and create versioned snapshots for sign-off.
+          </p>
+        </div>
+        <Link
+          to={`/projects/${projectId}/understanding`}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-navy-900 hover:bg-cream-50"
+        >
+          <Handshake className="h-3.5 w-3.5 text-teal-600" /> Mutual Understanding
+        </Link>
+      </div>
 
       {loading && <LoadingState />}
       {!loading && error && <ErrorState message={error} onRetry={load} />}
@@ -62,59 +76,52 @@ export default function BriefEditorPage() {
         <div className="space-y-6">
           <MutualUnderstandingGauge score={score} />
 
-          <form
-            onSubmit={handleSaveVersion}
-            className="rounded-2xl bg-white border border-slate-200 p-6 space-y-4"
-          >
-            <div className="grid md:grid-cols-3 gap-4">
-              <div className="md:col-span-2">
-                <label className="block text-xs font-semibold text-navy-900 mb-1">
-                  Brief Title
-                </label>
-                <input
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
+          <Card>
+            <form onSubmit={handleSaveVersion} className="space-y-4">
+              <div className="grid md:grid-cols-3 gap-4">
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-semibold text-navy-900 mb-1">
+                    Brief Title
+                  </label>
+                  <input
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-navy-900 mb-1">
+                    Mutual Understanding (%)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={score}
+                    onChange={(e) => setScore(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-navy-900 mb-1">
-                  Mutual Understanding (%)
+                  Brief Content (Markdown)
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={score}
-                  onChange={(e) => setScore(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                <textarea
+                  required
+                  rows={10}
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono"
                 />
               </div>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-navy-900 mb-1">
-                Brief Content (Markdown)
-              </label>
-              <textarea
-                required
-                rows={10}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono"
-              />
-            </div>
-            <button
-              type="submit"
-              className="px-5 py-2.5 rounded-xl bg-teal-500 text-navy-950 font-bold text-sm hover:bg-teal-400"
-            >
-              Save New Brief Version
-            </button>
-          </form>
+              <Button type="submit">Save New Brief Version</Button>
+            </form>
+          </Card>
 
           {briefs.length > 0 && (
-            <div className="rounded-2xl bg-white border border-slate-200 p-5">
-              <h2 className="text-sm font-bold text-navy-900 mb-3">Saved Versions</h2>
+            <Card title="Saved Versions">
               <div className="space-y-2">
                 {briefs.map((b) => (
                   <div
@@ -133,10 +140,10 @@ export default function BriefEditorPage() {
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
         </div>
       )}
-    </Layout>
+    </AppLayout>
   );
 }

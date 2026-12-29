@@ -1,10 +1,16 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { projectsApi } from '../api/endpoints';
-import Layout from '../components/Layout';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
+import FormField from '../components/ui/FormField';
+import { useToast } from '../context/ToastContext';
+import AppLayout from '../layouts/AppLayout';
+import { projectService } from '../services/projectService';
+import { validateEmail, validateRequired } from '../utils/validators';
 
 export default function NewProjectPage() {
   const navigate = useNavigate();
+  const { addToast } = useToast();
   const [form, setForm] = useState({
     title: '',
     client_name: '',
@@ -13,15 +19,24 @@ export default function NewProjectPage() {
     raw_content: '',
     source_type: 'email',
   });
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    const nextErrors = {
+      title: validateRequired(form.title, 'Project title', 2),
+      client_name: validateRequired(form.client_name, 'Client name', 2),
+      client_email: form.client_email ? validateEmail(form.client_email) : '',
+    };
+    if (nextErrors.title || nextErrors.client_name || nextErrors.client_email) {
+      setErrors(nextErrors);
+      return;
+    }
+    setErrors({});
     setSubmitting(true);
     try {
-      const projRes = await projectsApi.create({
+      const projRes = await projectService.create({
         title: form.title,
         client_name: form.client_name,
         client_email: form.client_email || null,
@@ -29,102 +44,86 @@ export default function NewProjectPage() {
       });
       const projectId = projRes.data.id;
       if (form.raw_content.trim().length >= 5) {
-        await projectsApi.createRequest(projectId, {
+        await projectService.createRequest(projectId, {
           source_type: form.source_type,
           raw_content: form.raw_content,
           sender_name: form.client_name,
         });
       }
+      addToast('Project created.');
       navigate(`/projects/${projectId}/requirements`);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not create project.');
+      addToast(err.response?.data?.detail || 'Could not create project.', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <Layout>
+    <AppLayout>
       <div className="max-w-2xl mx-auto">
-        <h1 className="text-2xl font-extrabold text-navy-900 mb-1">New Project & Request</h1>
+        <h1 className="text-2xl font-extrabold text-navy-900 mb-1">Create Project</h1>
         <p className="text-sm text-navy-700/70 mb-6">
-          Capture client details and paste their initial email, chat, or notes.
+          Capture client details and paste their initial email, chat, or meeting notes.
         </p>
 
-        {error && (
-          <div className="mb-4 rounded-lg bg-red-50 border border-red-200 p-3 text-xs text-red-700">
-            {error}
-          </div>
-        )}
-
-        <form
-          onSubmit={handleSubmit}
-          className="rounded-2xl bg-white border border-slate-200 p-6 space-y-4"
-        >
-          <div>
-            <label className="block text-xs font-semibold text-navy-900 mb-1">Project Title</label>
-            <input
-              required
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              placeholder="Customer Portal Modernization"
-            />
-          </div>
-          <div className="grid md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-navy-900 mb-1">Client Name</label>
+        <Card>
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <FormField label="Project Title" htmlFor="np-title" error={errors.title}>
               <input
-                required
-                value={form.client_name}
-                onChange={(e) => setForm({ ...form, client_name: e.target.value })}
+                id="np-title"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                placeholder="Acme Corp"
+                placeholder="Customer Portal Modernization"
               />
+            </FormField>
+            <div className="grid md:grid-cols-2 gap-4">
+              <FormField label="Client Name" htmlFor="np-client" error={errors.client_name}>
+                <input
+                  id="np-client"
+                  value={form.client_name}
+                  onChange={(e) => setForm({ ...form, client_name: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  placeholder="Acme Corp"
+                />
+              </FormField>
+              <FormField label="Client Email (optional)" htmlFor="np-email" error={errors.client_email}>
+                <input
+                  id="np-email"
+                  type="email"
+                  value={form.client_email}
+                  onChange={(e) => setForm({ ...form, client_email: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  placeholder="client@acmecorp.com"
+                />
+              </FormField>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-navy-900 mb-1">
-                Client Email (optional)
-              </label>
+            <FormField label="Summary" htmlFor="np-sum">
               <input
-                type="email"
-                value={form.client_email}
-                onChange={(e) => setForm({ ...form, client_email: e.target.value })}
+                id="np-sum"
+                value={form.summary}
+                onChange={(e) => setForm({ ...form, summary: e.target.value })}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                placeholder="client@acmecorp.com"
+                placeholder="Short overview of project goals"
               />
-            </div>
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-navy-900 mb-1">Summary</label>
-            <input
-              value={form.summary}
-              onChange={(e) => setForm({ ...form, summary: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              placeholder="Short overview of project goals"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-navy-900 mb-1">
-              Initial Client Request (optional)
-            </label>
-            <textarea
-              rows={5}
-              value={form.raw_content}
-              onChange={(e) => setForm({ ...form, raw_content: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              placeholder="Paste raw client email, Slack thread, or meeting notes..."
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="px-5 py-2.5 rounded-xl bg-teal-500 text-navy-950 font-bold text-sm hover:bg-teal-400 disabled:opacity-60"
-          >
-            {submitting ? 'Creating...' : 'Create Project'}
-          </button>
-        </form>
+            </FormField>
+            <FormField label="Initial Client Request (optional)" htmlFor="np-raw">
+              <textarea
+                id="np-raw"
+                rows={5}
+                value={form.raw_content}
+                onChange={(e) => setForm({ ...form, raw_content: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                placeholder="Paste raw client email, Slack thread, or meeting notes..."
+              />
+            </FormField>
+            <Button type="submit" disabled={submitting}>
+              {submitting ? 'Creating...' : 'Create Project'}
+            </Button>
+          </form>
+        </Card>
       </div>
-    </Layout>
+    </AppLayout>
   );
 }

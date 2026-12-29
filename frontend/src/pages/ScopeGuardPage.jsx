@@ -1,12 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { scopeApi } from '../api/endpoints';
-import Layout from '../components/Layout';
-import StatusBadge from '../components/ui/StatusBadge';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
 import { ErrorState, LoadingState } from '../components/ui/States';
+import StatusBadge from '../components/ui/StatusBadge';
+import { useToast } from '../context/ToastContext';
+import AppLayout from '../layouts/AppLayout';
+import { scopeService } from '../services/briefService';
+import { formatCurrency } from '../utils/formatters';
 
 export default function ScopeGuardPage() {
   const { projectId } = useParams();
+  const { addToast } = useToast();
   const [approved, setApproved] = useState([]);
   const [changes, setChanges] = useState([]);
   const [scopeTitle, setScopeTitle] = useState('');
@@ -24,8 +29,8 @@ export default function ScopeGuardPage() {
     setLoading(true);
     try {
       const [appRes, chgRes] = await Promise.all([
-        scopeApi.listApproved(projectId),
-        scopeApi.listChanges(projectId),
+        scopeService.listApproved(projectId),
+        scopeService.listChanges(projectId),
       ]);
       setApproved(appRes.data);
       setChanges(chgRes.data);
@@ -42,19 +47,23 @@ export default function ScopeGuardPage() {
 
   const handleAddScope = async (e) => {
     e.preventDefault();
-    await scopeApi.createApproved(projectId, { scope_title: scopeTitle });
+    if (scopeTitle.trim().length < 2) return;
+    await scopeService.createApproved(projectId, { scope_title: scopeTitle });
+    addToast('Baseline scope item locked.');
     setScopeTitle('');
     load();
   };
 
   const handleAddChange = async (e) => {
     e.preventDefault();
-    await scopeApi.createChange(projectId, {
+    if (changeForm.change_title.trim().length < 2) return;
+    await scopeService.createChange(projectId, {
       ...changeForm,
       impact_hours: Number(changeForm.impact_hours) || 0,
       impact_cost: Number(changeForm.impact_cost) || 0,
       impact_timeline_days: Number(changeForm.impact_timeline_days) || 0,
     });
+    addToast('Scope change logged.');
     setChangeForm({
       change_title: '',
       description: '',
@@ -66,8 +75,8 @@ export default function ScopeGuardPage() {
   };
 
   return (
-    <Layout>
-      <h1 className="text-2xl font-extrabold text-navy-900 mb-1">ScopeGuard Dashboard</h1>
+    <AppLayout>
+      <h1 className="text-2xl font-extrabold text-navy-900 mb-1">ScopeGuard</h1>
       <p className="text-sm text-navy-700/70 mb-6">
         Protect baseline deliverables and quantify cost/timeline impact of incoming scope changes.
       </p>
@@ -76,9 +85,8 @@ export default function ScopeGuardPage() {
       {!loading && error && <ErrorState message={error} onRetry={load} />}
       {!loading && !error && (
         <div className="grid lg:grid-cols-2 gap-6">
-          <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
-            <h2 className="text-base font-bold text-navy-900">Approved Scope Baseline</h2>
-            <form onSubmit={handleAddScope} className="flex gap-2">
+          <Card title="Approved Scope Baseline">
+            <form onSubmit={handleAddScope} className="flex gap-2 mb-4">
               <input
                 required
                 value={scopeTitle}
@@ -86,12 +94,9 @@ export default function ScopeGuardPage() {
                 placeholder="Add baseline deliverable..."
                 className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-lg bg-navy-900 text-white text-xs font-semibold"
-              >
+              <Button type="submit" variant="secondary">
                 Lock
-              </button>
+              </Button>
             </form>
             <div className="space-y-2">
               {approved.map((item) => (
@@ -107,11 +112,10 @@ export default function ScopeGuardPage() {
                 <p className="text-xs text-slate-400">No baseline scope items locked yet.</p>
               )}
             </div>
-          </div>
+          </Card>
 
-          <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
-            <h2 className="text-base font-bold text-navy-900">Scope Change Requests</h2>
-            <form onSubmit={handleAddChange} className="space-y-2.5">
+          <Card title="Scope Change Requests">
+            <form onSubmit={handleAddChange} className="space-y-2.5 mb-4">
               <input
                 required
                 value={changeForm.change_title}
@@ -144,12 +148,7 @@ export default function ScopeGuardPage() {
                   className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-lg bg-teal-500 text-navy-950 text-xs font-bold"
-              >
-                Log Scope Change
-              </button>
+              <Button type="submit">Log Scope Change</Button>
             </form>
             <div className="space-y-2">
               {changes.map((chg) => (
@@ -159,8 +158,8 @@ export default function ScopeGuardPage() {
                     <StatusBadge value={chg.status} />
                   </div>
                   <p className="text-navy-700/80">
-                    Impact: +{chg.impact_hours}h | +${chg.impact_cost} | +{chg.impact_timeline_days}{' '}
-                    days
+                    Impact: +{chg.impact_hours}h | +{formatCurrency(chg.impact_cost)} | +
+                    {chg.impact_timeline_days} days
                   </p>
                 </div>
               ))}
@@ -168,9 +167,9 @@ export default function ScopeGuardPage() {
                 <p className="text-xs text-slate-400">No scope changes logged.</p>
               )}
             </div>
-          </div>
+          </Card>
         </div>
       )}
-    </Layout>
+    </AppLayout>
   );
 }

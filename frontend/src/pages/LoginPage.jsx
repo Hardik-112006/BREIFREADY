@@ -1,23 +1,38 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import FormField from '../components/ui/FormField';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { validateEmail, validateRequired } from '../utils/validators';
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const { addToast } = useToast();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    const nextErrors = {
+      email: validateEmail(form.email),
+      password: validateRequired(form.password, 'Password'),
+    };
+    if (nextErrors.email || nextErrors.password) {
+      setErrors(nextErrors);
+      return;
+    }
+    setErrors({});
+    setServerError('');
     setSubmitting(true);
     try {
       await login(form);
+      addToast('Welcome back to BriefReady.');
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Unable to sign in. Check your credentials.');
+      setServerError(err.response?.data?.detail || 'Unable to sign in. Check your credentials.');
     } finally {
       setSubmitting(false);
     }
@@ -34,41 +49,33 @@ export default function LoginPage() {
           <p className="text-sm text-navy-700/70 mt-1">AI suggests. Code checks. People decide.</p>
         </div>
 
-        {error && (
+        {serverError && (
           <div className="mb-4 rounded-lg bg-red-50 border border-red-200 p-3 text-xs font-medium text-red-700">
-            {error}
+            {serverError}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="email" className="block text-xs font-semibold text-navy-900 mb-1">
-              Email Address
-            </label>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <FormField label="Email Address" htmlFor="email" error={errors.email}>
             <input
               id="email"
               type="email"
-              required
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
               placeholder="you@agency.com"
             />
-          </div>
-          <div>
-            <label htmlFor="password" className="block text-xs font-semibold text-navy-900 mb-1">
-              Password
-            </label>
+          </FormField>
+          <FormField label="Password" htmlFor="password" error={errors.password}>
             <input
               id="password"
               type="password"
-              required
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
               placeholder="••••••••"
             />
-          </div>
+          </FormField>
           <button
             type="submit"
             disabled={submitting}
