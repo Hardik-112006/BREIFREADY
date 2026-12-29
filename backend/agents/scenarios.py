@@ -1,7 +1,7 @@
-"""ScenarioStress Agent skeleton for edge-case scenario questionnaires."""
+"""ScenarioStress Agent skeleton for edge-case identification and client-friendly MCQs."""
 
 from dataclasses import dataclass, field
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 
 @dataclass
@@ -15,11 +15,12 @@ class ScenariosInput:
 
 @dataclass
 class ScenarioItem:
-    """Represents an edge-case stress scenario for client decision."""
+    """Represents an edge-case stress scenario with multiple-choice options."""
 
     title: str
     scenario_prompt: str
     edge_case_category: str = "general"
+    available_options: List[str] = field(default_factory=list)
     risk_level: str = "medium"
 
 
@@ -33,18 +34,40 @@ class ScenariosOutput:
 
 
 class ScenariosAgent:
-    """Prepares edge-case scenarios to surface hidden operational assumptions."""
+    """Identifies edge cases, generates client-friendly MCQs, and converts answers to requirements."""
 
-    def __init__(self, gemini_service: Optional[Any] = None) -> None:
+    def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
         """Initialize the ScenarioStress Agent."""
-        self.gemini_service = gemini_service
+        self.config = config or {}
         self.agent_name = "ScenariosAgent"
 
-    def generate_scenarios(self, payload: ScenariosInput) -> ScenariosOutput:
-        """Prepare edge-case questions covering scale, failures, security, and permissions.
+    def identify_edge_cases(self, project_summary: str, requirements: List[str]) -> List[str]:
+        """Identify potential operational, security, and concurrency edge cases.
 
         TODO:
-            - Generate domain-specific edge cases (concurrency, offline, roles, billing).
-            - Assign risk levels to each unaddressed scenario.
+            - Analyze confirmed requirements for unaddressed failure modes and boundary conditions.
+        """
+        _ = (project_summary, requirements)
+        return []
+
+    def generate_scenarios(self, payload: ScenariosInput) -> ScenariosOutput:
+        """Generate client-friendly multiple-choice scenarios from identified edge cases.
+
+        TODO:
+            - Produce clear, non-technical MCQ options for each edge case.
         """
         return ScenariosOutput(project_id=payload.project_id, status="placeholder")
+
+    def process_scenario_answers(
+        self, project_id: int, selected_answers: Dict[int, str]
+    ) -> Dict[str, Any]:
+        """Convert selected scenario answers into explicit functional requirements.
+
+        TODO:
+            - Translate client MCQ choices into structured requirement records.
+        """
+        return {
+            "project_id": project_id,
+            "converted_count": len(selected_answers),
+            "status": "placeholder",
+        }

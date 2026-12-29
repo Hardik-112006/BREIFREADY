@@ -18,7 +18,7 @@ def trigger_workflow_placeholder(
     gemini_service: GeminiService = Depends(get_gemini_service),
 ) -> Dict[str, Any]:
     """Trigger the OrchestratorAgent placeholder for a project."""
-    orchestrator = OrchestratorAgent(gemini_service=gemini_service)
+    orchestrator = OrchestratorAgent(config={"gemini_configured": gemini_service.is_configured})
     raw_text = project.requests[0].raw_content if project.requests else (project.summary or "")
     result = orchestrator.run_workflow(
         OrchestratorInput(

@@ -1,7 +1,7 @@
-"""Smart Question Agent skeleton for generating ranked clarification questions."""
+"""Smart Question Agent skeleton for generating and ranking clarification questions."""
 
 from dataclasses import dataclass, field
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 
 @dataclass
@@ -32,18 +32,39 @@ class QuestionsOutput:
 
 
 class QuestionsAgent:
-    """Generates and ranks high-impact clarification questions for clients."""
+    """Generates clarification questions, ranks them by priority, and processes client answers."""
 
-    def __init__(self, gemini_service: Optional[Any] = None) -> None:
+    def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
         """Initialize the Smart Question Agent."""
-        self.gemini_service = gemini_service
+        self.config = config or {}
         self.agent_name = "QuestionsAgent"
 
     def generate_questions(self, payload: QuestionsInput) -> QuestionsOutput:
-        """Generate ranked clarification questions from unclear and missing requirements.
+        """Generate clarification questions for unclear and missing requirements.
 
         TODO:
-            - Prioritize questions by architectural and budget impact.
-            - Avoid redundant questions already answered in client evidence.
+            - Identify missing information gaps and formulate concise client-friendly questions.
         """
         return QuestionsOutput(project_id=payload.project_id, status="placeholder")
+
+    def rank_questions(self, questions: List[GeneratedQuestionItem]) -> List[GeneratedQuestionItem]:
+        """Rank clarification questions by architectural, budget, and timeline impact.
+
+        TODO:
+            - Sort and assign rank_order based on risk and dependency priority.
+        """
+        return questions
+
+    def process_client_answers(
+        self, project_id: int, answers: Dict[int, str]
+    ) -> Dict[str, Any]:
+        """Convert client answers into requirement clarifications.
+
+        TODO:
+            - Map answered questions back to Unclear/Missing requirements for re-validation.
+        """
+        return {
+            "project_id": project_id,
+            "processed_count": len(answers),
+            "status": "placeholder",
+        }
