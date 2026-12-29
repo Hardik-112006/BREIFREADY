@@ -3,6 +3,19 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routers import (
+    approvals,
+    auth,
+    briefs,
+    evidence,
+    feasibility,
+    projects,
+    questions,
+    requirements,
+    scenarios,
+    scope,
+    workflow,
+)
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 
@@ -31,6 +44,19 @@ def create_application() -> FastAPI:
     )
 
     register_exception_handlers(app)
+
+    prefix = settings.API_V1_PREFIX
+    app.include_router(auth.router, prefix=prefix)
+    app.include_router(projects.router, prefix=prefix)
+    app.include_router(requirements.router, prefix=prefix)
+    app.include_router(evidence.router, prefix=prefix)
+    app.include_router(questions.router, prefix=prefix)
+    app.include_router(scenarios.router, prefix=prefix)
+    app.include_router(feasibility.router, prefix=prefix)
+    app.include_router(scope.router, prefix=prefix)
+    app.include_router(briefs.router, prefix=prefix)
+    app.include_router(approvals.router, prefix=prefix)
+    app.include_router(workflow.router, prefix=prefix)
 
     @app.get("/health", tags=["Health"])
     def health_check() -> dict[str, str]:
