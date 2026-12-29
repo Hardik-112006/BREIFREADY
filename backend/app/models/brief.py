@@ -1,11 +1,12 @@
 """BriefVersion, ClientResponse, and ApprovalRecord ORM models."""
 
+from datetime import datetime
 from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TimestampMixin, utc_now
 
 if TYPE_CHECKING:
     from app.models.project import Project
@@ -15,13 +16,21 @@ class BriefVersion(TimestampMixin, Base):
     """Editable, versioned structured project brief."""
 
     __tablename__ = "brief_versions"
-    __table_args__ = (Index("ix_brief_versions_project_ver", "project_id", "version_number"),)
+    __table_args__ = (
+        Index("ix_brief_versions_project_ver", "project_id", "version_number"),
+        UniqueConstraint("project_id", "version_number", name="uq_brief_versions_project_ver"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     project_id: Mapped[int] = mapped_column(
         ForeignKey("projects.id", ondelete="CASCADE"),
         index=True,
         nullable=False,
+    )
+    question_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("questions.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
     )
     version_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     title: Mapped[str] = mapped_column(String(250), nullable=False)
@@ -47,6 +56,11 @@ class ClientResponse(TimestampMixin, Base):
         index=True,
         nullable=False,
     )
+    question_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("questions.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
     responder_name: Mapped[str] = mapped_column(String(150), nullable=False)
     response_summary: Mapped[str] = mapped_column(Text, nullable=False)
     alignment_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -68,15 +82,28 @@ class ApprovalRecord(TimestampMixin, Base):
         index=True,
         nullable=False,
     )
+    question_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("questions.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
     brief_version_id: Mapped[int] = mapped_column(
         ForeignKey("brief_versions.id", ondelete="CASCADE"),
         index=True,
         nullable=False,
     )
+    approver_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
     approver_name: Mapped[str] = mapped_column(String(150), nullable=False)
     approver_role: Mapped[str] = mapped_column(String(50), default="client", nullable=False)
     decision: Mapped[str] = mapped_column(String(50), default="approved", nullable=False)
     comments: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    approved_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
     status: Mapped[str] = mapped_column(String(50), default="recorded", nullable=False)
 
     project: Mapped["Project"] = relationship("Project", back_populates="approval_records")

@@ -118,6 +118,7 @@ class Scenario(TimestampMixin, Base):
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     scenario_prompt: Mapped[str] = mapped_column(Text, nullable=False)
     edge_case_category: Mapped[str] = mapped_column(String(100), default="general", nullable=False)
+    available_options: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     client_decision: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     risk_level: Mapped[str] = mapped_column(String(30), default="medium", nullable=False)
     status: Mapped[str] = mapped_column(String(50), default="pending", nullable=False)

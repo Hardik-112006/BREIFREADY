@@ -1,6 +1,6 @@
 """FeasibilityAssessment, ApprovedScope, and ScopeChange ORM models."""
 
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, List, Optional
 
 from sqlalchemy import Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -28,6 +28,9 @@ class FeasibilityAssessment(TimestampMixin, Base):
     estimated_weeks: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     client_timeline_weeks: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     feasibility_score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    budget_assessment: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    timeline_assessment: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    feature_assessment: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     risk_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     recommendations: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(50), default="draft", nullable=False)
@@ -57,6 +60,9 @@ class ApprovedScope(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(50), default="active", nullable=False)
 
     project: Mapped["Project"] = relationship("Project", back_populates="approved_scopes")
+    scope_changes: Mapped[List["ScopeChange"]] = relationship(
+        "ScopeChange", back_populates="approved_scope"
+    )
 
 
 class ScopeChange(TimestampMixin, Base):
@@ -71,6 +77,11 @@ class ScopeChange(TimestampMixin, Base):
         index=True,
         nullable=False,
     )
+    scope_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("approved_scopes.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
     change_title: Mapped[str] = mapped_column(String(250), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     impact_hours: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
@@ -80,3 +91,6 @@ class ScopeChange(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(50), default="pending", nullable=False)
 
     project: Mapped["Project"] = relationship("Project", back_populates="scope_changes")
+    approved_scope: Mapped[Optional["ApprovedScope"]] = relationship(
+        "ApprovedScope", back_populates="scope_changes"
+    )

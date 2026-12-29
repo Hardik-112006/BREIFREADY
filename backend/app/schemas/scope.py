@@ -31,6 +31,7 @@ class ApprovedScopeRead(BaseModel):
 
 
 class ScopeChangeCreate(BaseModel):
+    scope_id: Optional[int] = None
     change_title: str = Field(..., min_length=2, max_length=250)
     description: Optional[str] = None
     impact_hours: float = Field(default=0.0, ge=0.0)
@@ -54,6 +55,7 @@ class ScopeChangeRead(BaseModel):
 
     id: int
     project_id: int
+    scope_id: Optional[int] = None
     change_title: str
     description: Optional[str] = None
     impact_hours: float
