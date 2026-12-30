@@ -73,6 +73,7 @@ A project has two sides. The creator is one of them, and the other joins with a 
 | POST / DELETE | `/api/projects/{id}/freelancer-invite` | Client creates or turns off a single-use link |
 | GET, POST | `/api/invites/{token}`, `/api/invites/{token}/accept` | Preview, then join as the freelancer |
 | DELETE | `/api/projects/{id}/freelancer` | Client removes the freelancer, or the freelancer leaves |
+| PATCH | `/api/projects/{id}/plan/phases/{key}` | `{status}`: todo, in_progress or done. The client sees it |
 | GET | `/api/brief/{id}/pdf`, `/api/public/portal/{token}/brief/pdf` | Brief as a PDF |
 | GET / POST | `/api/projects/{id}/plan` | Freelancer reads or builds the development plan. 409 until the client approves |
 

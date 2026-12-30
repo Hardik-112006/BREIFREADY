@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Activity, ArrowRight, CheckCircle2, PlusCircle } from 'lucide-react';
+import { Activity, ArrowRight, CheckCircle2, Download, FileText, ListChecks, PencilLine, PlusCircle } from 'lucide-react';
 import ProjectCards from '../components/ProjectCards';
 import Card from '../components/ui/Card';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
 import { useAuth } from '../context/AuthContext';
 import AppLayout from '../layouts/AppLayout';
+import { useToast } from '../context/ToastContext';
+import { portalService } from '../services/portalService';
 import { projectService } from '../services/projectService';
 import { formatDate } from '../utils/formatters';
 
@@ -21,6 +23,7 @@ const FILTERS = {
 
 export default function DashboardPage() {
   const navigate = useNavigate();
+  const { addToast } = useToast();
   const [filter, setFilter] = useState('all');
   const { user } = useAuth();
   const isClient = user?.role === 'client';
@@ -43,6 +46,26 @@ export default function DashboardPage() {
   }, []);
 
   const linkFor = (p) => (isClient ? `/client/${p.client_token}` : `/projects/${p.id}/discovery`);
+  // What a client can do with a brief, without opening the project first.
+  const clientActions = (p) => {
+    const page = `/client/${p.client_token}`;
+    if (!isClient || !p.has_brief) return [];
+    const download = () =>
+      portalService
+        .downloadBrief(p.client_token, `${p.title} brief`)
+        .catch(() => addToast('Could not download the PDF. Try again.', 'error'));
+    return [
+      ...(p.can_request_change ? [{ label: 'See progress', to: `${page}#progress`, icon: ListChecks }] : []),
+      { label: 'View brief', to: `${page}#brief`, icon: FileText },
+      { label: 'Download PDF', onClick: download, icon: Download },
+      ...(p.can_request_change ? [{ label: 'Request change', to: `${page}#changes`, icon: PencilLine }] : []),
+    ];
+  };
+  const recent = projects
+    .flatMap((p) => (p.activity || []).map((event) => ({ ...event, project: p })))
+    .sort((a, b) => new Date(b.at) - new Date(a.at))
+    .slice(0, 6);
+
   const shown = projects.filter(FILTERS[filter].match);
 
   // One match opens directly. Several are listed below.
@@ -129,6 +152,7 @@ export default function DashboardPage() {
             <ProjectCards
               projects={shown}
               linkFor={linkFor}
+              actionsFor={clientActions}
             />
           </div>
 
@@ -138,16 +162,21 @@ export default function DashboardPage() {
             action={<Activity className="h-4 w-4 text-teal-600" />}
           >
             <div className="space-y-3">
-              {projects.slice(0, 5).map((p) => (
-                <div key={p.id} className="flex items-start gap-2.5 text-xs">
+              {recent.length === 0 && <p className="text-xs text-navy-700">Nothing yet.</p>}
+              {recent.map((event) => (
+                <Link
+                  key={`${event.project.id}-${event.at}-${event.text}`}
+                  to={linkFor(event.project)}
+                  className="flex items-start gap-2.5 text-xs rounded-lg hover:bg-slate-50"
+                >
                   <CheckCircle2 className="h-4 w-4 text-teal-500 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-navy-900">{p.title}</p>
-                    <p className="text-navy-700/70">
-                      Status: {p.status} · {formatDate(p.updated_at)}
-                    </p>
-                  </div>
-                </div>
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-navy-900 break-words">{event.text}</span>
+                    <span className="block text-navy-700">
+                      {event.project.title} · {formatDate(event.at)}
+                    </span>
+                  </span>
+                </Link>
               ))}
             </div>
           </Card>

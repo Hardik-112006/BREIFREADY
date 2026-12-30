@@ -251,6 +251,39 @@ def test_client_requests_a_change_and_decides_on_the_estimate(client: TestClient
     assert not client.post(f"{base}/plan", headers=freelancer).json()["plan"]["outdated"]
 
 
+def test_client_sees_progress_but_not_hours(client: TestClient, freelancer, asha) -> None:
+    pid, bid = analysed_project(client, freelancer)
+    base = f"{V1}/projects/{pid}"
+    token = client.post(f"{V1}/brief/{bid}/send", headers=freelancer).json()["share_token"]
+    portal = f"{V1}/public/portal/{token}"
+    client.post(f"{portal}/claim", headers=asha)
+    assert client.get(portal).json()["progress"] == [] and not card(client, asha)["can_request_change"]
+    client.post(f"{portal}/brief/{bid}/decision", json={"approver_name": "Asha", "decision": "approved"}, headers=asha)
+    phases = client.post(f"{base}/plan", headers=freelancer).json()["plan"]["phases"]
+    assert {p["status"] for p in phases} == {"todo"}
+
+    url = f"{base}/plan/phases/{phases[0]['key']}"
+    assert client.patch(url, json={"status": "done"}, headers=asha).status_code == 403
+    assert client.patch(url, json={"status": "almost"}, headers=freelancer).status_code == 422
+    assert client.patch(f"{base}/plan/phases/none", json={"status": "done"}, headers=freelancer).status_code == 404
+    client.patch(url, json={"status": "in_progress"}, headers=freelancer)
+    state = client.get(portal).json()
+    assert set(state["progress"][0]) == {"key", "title", "done_when", "status", "changed_at"}  # no hours or weeks
+    assert state["next_step"]["text"] == f"Work in progress: {phases[0]['title']}"
+    texts = [e["text"] for e in card(client, asha)["activity"]]
+    assert texts[0] == f"{phases[0]['title']}: work started" and "Asha User approved the brief" in texts
+
+    for phase in phases:
+        client.patch(f"{base}/plan/phases/{phase['key']}", json={"status": "done"}, headers=freelancer)
+    done = card(client, asha)
+    assert done["next_step"]["text"] == "All the work is finished." and all(s["done"] for s in done["steps"])
+    # New scope keeps the progress, but opens the part that got more work.
+    client.post(f"{base}/scope/approved", json={"scope_title": "Wishlist for shoppers"}, headers=freelancer)
+    assert card(client, freelancer)["next_step"]["text"].startswith("Rebuild")
+    rebuilt = client.post(f"{base}/plan", headers=freelancer).json()["plan"]
+    assert not rebuilt["outdated"] and sorted({p["status"] for p in rebuilt["phases"]}) == ["done", "in_progress"]
+
+
 def test_nobody_can_list_other_users(client: TestClient, freelancer, asha) -> None:
     assert client.get("/api/users", headers=freelancer).status_code == 404
     assert client.get("/api/users/me", headers=freelancer).json()["email"] == "farah@example.com"

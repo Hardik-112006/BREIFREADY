@@ -187,6 +187,9 @@ const portal = (over = {}) => ({
   brief: null,
   can_request_change: false,
   changes: [],
+  progress: [],
+  scope: [],
+  activity: [],
   next_step: { waiting_on: 'freelancer', text: 'Create the brief' },
   ...over,
 });
@@ -254,6 +257,10 @@ describe('ClientDiscoveryPage', () => {
       brief: { ...brief, status: 'approved' },
       can_request_change: true,
       changes: [change],
+      progress: [
+        { key: 'design', title: 'Design', done_when: 'Agreed', status: 'done' },
+        { key: 'core', title: 'Main features', done_when: 'It works', status: 'in_progress' },
+      ],
       followups: [
         { id: 1, question: 'Old one?', answer: 'Yes' },
         { id: 2, question: 'New one?', answer: null },
@@ -275,6 +282,7 @@ describe('ClientDiscoveryPage', () => {
         impact_timeline_days: 3,
       })
     );
+    expect(screen.getByText('1 of 2 parts finished')).toBeInTheDocument();
     expect(screen.getByLabelText('New one?')).toBeInTheDocument();
     expect(screen.queryByLabelText('Old one?')).toBeNull();
   });

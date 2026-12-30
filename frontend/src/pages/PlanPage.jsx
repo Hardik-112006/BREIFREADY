@@ -37,12 +37,22 @@ export default function PlanPage() {
     }
   };
 
+  const setStatus = async (key, status) => {
+    try {
+      const res = await collaborationService.setPhaseStatus(projectId, key, status);
+      setData(res.data);
+      addToast('Progress updated. Your client can see it.');
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not update the progress. Try again.'), 'error');
+    }
+  };
+
   return (
     <AppLayout>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-extrabold text-navy-900">Development plan</h1>
-          <p className="text-sm text-navy-700">Built from the approved scope. Your client does not see this page.</p>
+          <p className="text-sm text-navy-700">Built from the approved scope. Your client sees only the parts and their progress, not the hours.</p>
         </div>
         {data?.approved_version && (
           <Button disabled={building} onClick={build}>
@@ -66,7 +76,7 @@ export default function PlanPage() {
         <div className="space-y-4">
           {plan.outdated && (
             <p role="alert" className="rounded-xl bg-amber-100 text-amber-900 px-4 py-3 text-sm font-semibold">
-              A newer brief was approved after this plan. Rebuild it.
+              The approved scope changed after this plan. Rebuild it. Your progress is kept.
             </p>
           )}
           <p className="text-sm text-navy-900">
@@ -76,7 +86,25 @@ export default function PlanPage() {
           <ol className="space-y-4">
             {plan.phases.map((phase) => (
               <li key={phase.key}>
-                <Card title={phase.title} subtitle={`${weeks(phase)}, about ${phase.hours} hours`}>
+                <Card
+                  title={phase.title}
+                  subtitle={`${weeks(phase)}, about ${phase.hours} hours`}
+                  action={
+                    <label className="text-xs font-semibold text-navy-900">
+                      Progress{' '}
+                      <select
+                        aria-label={`Progress of ${phase.title}`}
+                        value={phase.status || 'todo'}
+                        onChange={(e) => setStatus(phase.key, e.target.value)}
+                        className="ml-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm font-normal"
+                      >
+                        <option value="todo">Not started</option>
+                        <option value="in_progress">In progress</option>
+                        <option value="done">Finished</option>
+                      </select>
+                    </label>
+                  }
+                >
                   <div className="grid md:grid-cols-2 gap-6">
                     <div>
                       <h3 className="text-xs font-bold text-navy-900 mb-2">Work</h3>

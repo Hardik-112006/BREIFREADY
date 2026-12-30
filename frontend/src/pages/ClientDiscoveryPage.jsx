@@ -6,6 +6,7 @@ import ChangeRequests from '../components/portal/ChangeRequests';
 import BriefDecision from '../components/portal/BriefDecision';
 import FlowSteps from '../components/FlowSteps';
 import FollowupList from '../components/portal/FollowupList';
+import ProgressSteps from '../components/ProgressSteps';
 import ShareLink from '../components/ShareLink';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
@@ -16,6 +17,7 @@ import { errorMessage } from '../services/analysisService';
 import { discoveryService } from '../services/discoveryService';
 import { collaborationService, portalService } from '../services/portalService';
 import { projectService } from '../services/projectService';
+import { formatDate } from '../utils/formatters';
 import { inviteUrl } from '../utils/navigation';
 
 function AccountBox({ portal, token, user, onClaim }) {
@@ -134,11 +136,11 @@ export default function ClientDiscoveryPage() {
     return () => window.removeEventListener('focus', load);
   }, [token]);
 
-  // "/client/<token>#brief" opens at the brief, for example from the dashboard.
-  const hasBrief = Boolean(portal?.brief);
+  // "/client/<token>#brief" opens at that part of the page, for example from the dashboard.
+  const loaded = Boolean(portal);
   useEffect(() => {
-    if (hasBrief && hash === '#brief') document.getElementById('brief')?.scrollIntoView?.();
-  }, [hasBrief, hash]);
+    if (loaded && hash) document.getElementById(hash.slice(1))?.scrollIntoView?.();
+  }, [loaded, hash]);
 
   const update = async (request) => setPortal((await request).data);
 
@@ -250,7 +252,7 @@ export default function ClientDiscoveryPage() {
               <p className="mb-6 rounded-xl bg-cream-100 px-4 py-3 text-sm text-navy-800">
                 {portal.next_step.waiting_on
                   ? `Nothing to do right now. ${portal.freelancer_name || 'The freelancer'} is working on the next step.`
-                  : 'The brief is approved.'}
+                  : portal.next_step.text}
               </p>
             )}
             <AccountBox portal={portal} token={token} user={user} onClaim={claim} />
@@ -278,12 +280,40 @@ export default function ClientDiscoveryPage() {
                 </Card>
               )}
               {portal.can_request_change && (
-                <ChangeRequests
-                  changes={portal.changes}
-                  canAct={isClientSide}
-                  onRequest={(text) => update(portalService.requestChange(token, text))}
-                  onDecide={(change, decision) => update(portalService.decideChange(token, change, decision))}
-                />
+                <div id="progress">
+                  <Card title="Project progress">
+                    {portal.progress.length > 0 ? (
+                      <ProgressSteps phases={portal.progress} />
+                    ) : (
+                      <p className="text-sm text-navy-800">
+                        {portal.freelancer_name || 'The freelancer'} is planning the work. The parts and their progress
+                        will appear here.
+                      </p>
+                    )}
+                    {portal.scope.length > 0 && (
+                      <details className="mt-5 pt-4 border-t border-slate-100">
+                        <summary className="cursor-pointer text-sm font-bold text-navy-900">
+                          What you are getting ({portal.scope.length})
+                        </summary>
+                        <ul className="mt-2 list-disc pl-5 space-y-1 text-sm text-navy-800">
+                          {portal.scope.map((title) => (
+                            <li key={title}>{title}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </Card>
+                </div>
+              )}
+              {portal.can_request_change && (
+                <div id="changes">
+                  <ChangeRequests
+                    changes={portal.changes}
+                    canAct={isClientSide}
+                    onRequest={(text) => update(portalService.requestChange(token, text))}
+                    onDecide={(change, decision) => update(portalService.decideChange(token, change, decision))}
+                  />
+                </div>
               )}
               {approved && followups}
               {portal.brief && (
@@ -317,6 +347,18 @@ export default function ClientDiscoveryPage() {
                     {questionnaire}
                   </section>
                 ))}
+              {portal.brief && portal.activity.length > 0 && (
+                <Card title="What happened so far">
+                  <ul className="space-y-2 text-sm">
+                    {portal.activity.map((event) => (
+                      <li key={`${event.at}-${event.text}`} className="flex justify-between gap-4">
+                        <span className="text-navy-900 min-w-0 break-words">{event.text}</span>
+                        <span className="text-xs text-navy-700 shrink-0">{formatDate(event.at)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
             </div>
           </>
         )}

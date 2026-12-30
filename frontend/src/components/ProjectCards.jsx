@@ -25,12 +25,13 @@ function StepDots({ steps }) {
 }
 
 /** Project cards for both dashboards. The next step is highlighted when it is this person's turn. */
-export default function ProjectCards({ projects, linkFor }) {
+export default function ProjectCards({ projects, linkFor, actionsFor }) {
   return (
     <div className="grid sm:grid-cols-2 gap-4">
       {projects.map((project) => {
         const mine = project.next_step && project.next_step.waiting_on === project.my_role;
         const other = project.my_role === 'client' ? project.freelancer_name : project.client_name;
+        const actions = actionsFor?.(project) || [];
         return (
           <article
             key={project.id}
@@ -63,6 +64,28 @@ export default function ProjectCards({ projects, linkFor }) {
                       : ''}
                   {project.next_step.text}
                 </p>
+              )}
+              {actions.length > 0 && (
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  {actions.map(({ label, to, onClick, icon: Icon }) => {
+                    const style =
+                      'flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-navy-900 hover:border-teal-400';
+                    const content = (
+                      <>
+                        <Icon className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" /> {label}
+                      </>
+                    );
+                    return to ? (
+                      <Link key={label} to={to} className={style}>
+                        {content}
+                      </Link>
+                    ) : (
+                      <button key={label} type="button" onClick={onClick} className={style}>
+                        {content}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">

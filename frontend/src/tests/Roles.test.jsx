@@ -71,6 +71,16 @@ describe('role-based pages', () => {
     expect(screen.getByRole('link', { name: 'Open New work' })).toBeInTheDocument();
   });
 
+  it('gives a client things to do once the brief is approved', async () => {
+    open('/dashboard', 'client', [
+      project({ status: 'approved', has_brief: true, can_request_change: true, activity: [{ at: '2026-12-30T10:00:00Z', text: 'Design: finished' }] }),
+    ]);
+    expect(await screen.findByRole('link', { name: 'See progress' })).toHaveAttribute('href', '/client/tok#progress');
+    expect(screen.getByRole('link', { name: 'Request change' })).toHaveAttribute('href', '/client/tok#changes');
+    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeInTheDocument();
+    expect(screen.getByText('Design: finished')).toBeInTheDocument();
+  });
+
   it('sends a client away from the freelancer workspace', async () => {
     open('/projects/1/plan', 'client', [project()]);
     expect(await screen.findByRole('heading', { name: 'My Projects' })).toBeInTheDocument();

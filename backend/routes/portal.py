@@ -13,7 +13,7 @@ from app.models.brief import BriefVersion
 from app.models.discovery import DiscoverySession
 from app.models.project import Project
 from app.models.user import User
-from app.schemas.portal import ChangeDecisionIn, ChangeRequestIn, ClientDecisionIn, FollowupAnswerIn
+from app.schemas.portal import ChangeDecisionIn, ChangeRequestIn, ClientDecisionIn, FollowupAnswerIn, PhaseStatusIn
 from app.services import collaboration as collab
 from app.services import plan as plans
 from app.services.discovery import service as discovery
@@ -207,3 +207,12 @@ def build_plan(
 ) -> Dict[str, Any]:
     """Build the plan from the approved scope. 409 until the client approves."""
     return plans.build_plan(db, project, gemini)
+
+
+@router.patch("/projects/{project_id}/plan/phases/{key}")
+def set_phase_status(
+    key: str, payload: PhaseStatusIn, project: Project = Depends(_freelancer_project), db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    """Report progress on a phase. The client sees it on their page."""
+    plans.set_phase_status(db, project, key, payload.status)
+    return plans.plan_view(project)

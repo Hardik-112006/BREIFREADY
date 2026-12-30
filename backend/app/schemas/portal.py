@@ -31,6 +31,10 @@ class ChangeDecisionIn(BaseModel):
     impact_timeline_days: int
 
 
+class PhaseStatusIn(BaseModel):
+    status: str = Field(..., pattern="^(todo|in_progress|done)$")
+
+
 class ClientDecisionIn(BaseModel):
     approver_name: str = Field(..., min_length=2, max_length=150)
     decision: str = Field(..., pattern="^(approved|changes_requested|rejected)$")
@@ -54,3 +58,6 @@ class ProjectCard(ProjectRead):
     next_step: Dict[str, Any]
     steps: List[Dict[str, Any]]
     has_new_answers: bool
+    has_brief: bool
+    can_request_change: bool
+    activity: List[Dict[str, Any]]

@@ -27,6 +27,7 @@ export const collaborationService = {
   getInvite: (token) => apiClient.get(`/invites/${encodeURIComponent(token)}`),
   acceptInvite: (token) => apiClient.post(`/invites/${encodeURIComponent(token)}/accept`),
   getPlan: (projectId) => apiClient.get(`/projects/${projectId}/plan`),
+  setPhaseStatus: (projectId, key, status) => apiClient.patch(`/projects/${projectId}/plan/phases/${key}`, { status }),
   buildPlan: (projectId) => apiClient.post(`/projects/${projectId}/plan`),
 };
 

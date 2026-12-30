@@ -1,5 +1,6 @@
 """How the client and the freelancer work on one project: who may do what, and what happens next."""
 
+from datetime import datetime, timezone
 import json
 import secrets
 from typing import Any, Dict, List, Optional
@@ -17,7 +18,7 @@ from app.models.requirement import Question, Requirement, Scenario
 from app.models.user import User
 from app.services.analysis import ANALYSIS as FROM_AI, record_approval
 from app.services.discovery import service as discovery
-from app.services.plan import is_outdated
+from app.services.plan import DONE, IN_PROGRESS, is_outdated, progress
 
 CLIENT, FREELANCER = "client", "freelancer"
 DRAFT, SENT, APPROVED = "draft", "sent", "approved"
@@ -88,7 +89,44 @@ def project_card(project: Project, user: User) -> Dict[str, Any]:
         "next_step": next_step(project),
         "steps": steps(project),
         "has_new_answers": has_new_answers(project),
+        "has_brief": shared_brief(project) is not None,
+        "can_request_change": can_request_change(project),
+        "activity": activity(project)[:6],
     }
+
+
+def can_request_change(project: Project) -> bool:
+    """After approval, and only when there is a freelancer who can answer."""
+    return not is_solo_client(project) and any(b.status == APPROVED for b in project.brief_versions)
+
+
+def activity(project: Project) -> List[Dict[str, Any]]:
+    """What happened in the project that both sides may know, newest first."""
+    events: List[tuple] = [(project.created_at, "Project created")]
+    decided = {APPROVED: "approved the brief", "changes_requested": "asked for changes to the brief", REJECTED: "rejected the brief"}
+    events += [(a.approved_at, f"{a.approver_name} {decided[a.decision]}") for a in project.approval_records if a.decision in decided]
+    for change in project.scope_changes:
+        if change.status == REQUESTED:
+            events.append((change.created_at, f"Change requested: {change.change_title}"))
+        else:
+            what = {PENDING: "Estimate sent", APPROVED: "Change approved", REJECTED: "Change declined"}.get(change.status, "Change")
+            events.append((change.updated_at, f"{what}: {change.change_title}"))
+    for question in project.questions:
+        if _is_visible(project, question):
+            answered = bool((question.answer_text or "").strip())
+            events.append((
+                question.updated_at if answered else question.created_at,
+                f"{'Answered' if answered else 'New question'}: {question.question_text}",
+            ))
+    for phase in progress(project):
+        if phase["changed_at"] and phase["status"] in (IN_PROGRESS, DONE):
+            events.append((
+                datetime.fromisoformat(phase["changed_at"]),
+                f"{phase['title']}: {'finished' if phase['status'] == DONE else 'work started'}",
+            ))
+    # SQLite returns times without a zone. They are stored in UTC.
+    dated = [(at if at.tzinfo else at.replace(tzinfo=timezone.utc), text) for at, text in events if at]
+    return [{"at": at, "text": text} for at, text in sorted(dated, key=lambda e: e[0], reverse=True)]
 
 
 def _briefs(project: Project) -> List[BriefVersion]:
@@ -164,6 +202,12 @@ def next_step(project: Project) -> Dict[str, Optional[str]]:
         if project.development_plan and is_outdated(project):
             return step(BUILD, FREELANCER, "Rebuild the development plan: the scope changed")
         if project.development_plan:
+            phases = progress(project)
+            working = [p["title"] for p in phases if p["status"] == IN_PROGRESS]
+            if all(p["status"] == DONE for p in phases):
+                return step(BUILD, None, "All the work is finished.")
+            if working:
+                return step(BUILD, None, f"Work in progress: {working[0]}")
             return step(BUILD, None, "Everything is agreed. Work can start.")
         return step(BUILD, FREELANCER, "Create the development plan")
     if latest and latest.status == SENT:
@@ -197,9 +241,12 @@ def steps(project: Project) -> List[Dict[str, Any]]:
         ANALYSIS: analysed,
         FOLLOWUPS: analysed and (not pending or seen or first_round_done),
         BRIEF: any(b.status == APPROVED for b in project.brief_versions),
-        BUILD: project.development_plan is not None,
+        BUILD: False,
     }
     current = next_step(project)["step"]
+    phases = progress(project)
+    if done[BRIEF] and phases and all(p["status"] == DONE for p in phases):
+        return [{"key": key, "done": True, "current": key == current} for key in done]
     return [{"key": key, "done": value and key != current, "current": key == current} for key, value in done.items()]
 
 
@@ -279,7 +326,6 @@ def portal_state(session: DiscoverySession, user: Optional[User]) -> Dict[str, A
     project = session.project
     is_client = role_in(project, user) == CLIENT
     brief = shared_brief(project)
-    approved_once = any(b.status == APPROVED for b in project.brief_versions)
     solo = is_solo_client(project)
     decisions = sorted(brief.approval_records, key=lambda a: a.id) if brief else []
     return {
@@ -305,7 +351,10 @@ def portal_state(session: DiscoverySession, user: Optional[User]) -> Dict[str, A
              "answer": s.client_decision}
             for s in sorted(project.scenarios, key=lambda s: s.id) if _is_visible(project, s)
         ],
-        "can_request_change": approved_once and not solo,
+        "can_request_change": can_request_change(project),
+        "progress": progress(project) if can_request_change(project) else [],
+        "scope": [s.scope_title for s in sorted(project.approved_scopes, key=lambda s: s.id) if s.status == "active"],
+        "activity": activity(project)[:10],
         "changes": [
             {"id": c.id, "title": c.change_title, "description": c.description, "status": c.status,
              "impact_hours": c.impact_hours, "impact_cost": c.impact_cost,
@@ -376,7 +425,7 @@ def request_change(db: Session, session: DiscoverySession, user: Optional[User],
     """The client asks for something that is not in the approved brief."""
     project = session.project
     _require_client_side(project, user)
-    if is_solo_client(project) or not any(b.status == APPROVED for b in project.brief_versions):
+    if not can_request_change(project):
         raise BriefReadyException("Changes can be requested once a brief is approved and a freelancer has joined.", 409)
     text = text.strip()
     name = user.full_name if role_in(project, user) == CLIENT else project.client_name
