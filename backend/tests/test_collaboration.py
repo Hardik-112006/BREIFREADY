@@ -171,6 +171,36 @@ def test_client_builds_a_brief_and_shares_it_with_a_freelancer(client: TestClien
     assert client.get(f"{V1}/projects/{pid}/briefs", headers=freelancer).status_code == 403
 
 
+def test_client_never_gets_more_than_three_followups(client: TestClient, freelancer) -> None:
+    pid = client.post(f"{V1}/projects", json={"title": "Shop", "client_name": "Asha"}, headers=freelancer).json()["id"]
+    base = f"{V1}/projects/{pid}"
+    fill(client, f"{base}/discovery", {**SHOP, "S02Q03": "b", "S09Q01": "not_sure", "S05Q07": "not_sure"}, freelancer)
+    client.post(f"{base}/discovery/complete", headers=freelancer)
+
+    def followups() -> tuple[list, list]:
+        return tuple(client.get(f"{base}/{name}", headers=freelancer).json() for name in ("questions", "scenarios"))
+
+    client.post(f"{base}/workflow/run", headers=freelancer)
+    questions, scenarios = followups()
+    assert (len(questions), len(scenarios)) == (2, 1) and scenarios[0]["risk_level"] == "high"
+
+    token = client.post(f"{base}/followups/send", headers=freelancer).json()["share_token"]
+    portal = f"{V1}/public/portal/{token}"
+    client.put(f"{portal}/followups/question/{questions[0]['id']}", json={"answer": "Yes, by email"})
+    client.put(f"{portal}/followups/scenario/{scenarios[0]['id']}", json={"answer": "Keep it"})
+    for path in (f"{base}/workflow/run", f"{base}/workflow/run"):
+        client.post(path, headers=freelancer)
+        assert sum(map(len, followups())) == 3  # answered ones count, so no second round of three
+    for path in ("/questions/generate", "/scenarios/analyze"):
+        client.post(f"{V1}{path}", json={"project_id": pid}, headers=freelancer)
+        assert sum(map(len, followups())) <= 3
+
+
+def test_nobody_can_list_other_users(client: TestClient, freelancer, asha) -> None:
+    assert client.get("/api/users", headers=freelancer).status_code == 404
+    assert client.get("/api/users/me", headers=freelancer).json()["email"] == "farah@example.com"
+
+
 def test_brief_pdf_handles_hindi_and_rupees(client: TestClient, freelancer) -> None:
     pid, _ = analysed_project(client, freelancer)
     text = "# दुकान\n\n## Budget\n- **Budget:** ₹1,50,000 से कम\n  > \"हमें ऑनलाइन ऑर्डर चाहिए\" 😀\n" + "- Long line of scope text. " * 200

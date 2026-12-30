@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from agents.base import BaseAgent, clip, dedupe
 
-MAX_QUESTIONS = 15
+MAX_QUESTIONS = 3
 _IMPACT = {"high": 0, "medium": 1, "low": 2}
 
 
@@ -54,7 +54,8 @@ class _Questions(BaseModel):
 
 
 _TASK = f"""Write the follow-up questions the freelancer still has to ask this client.
-Cover every conflict first, then open items, then unclear and missing requirements.
+Pick only the gaps that change scope, cost or timing most. Conflicts come first, then open items,
+then unclear and missing requirements.
 Merge overlapping gaps, skip anything in "already_asked", and return at most {MAX_QUESTIONS} questions.
 - question_text: one short, plain-language question that can be answered in a sentence.
 - rationale: why it matters for scope, cost or timing.

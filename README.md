@@ -53,7 +53,7 @@ Client and freelancer see the same five steps: **Questions → AI check → Foll
 | PDF and development plan | `backend/app/services/pdf.py`, `backend/app/services/plan.py`, `backend/agents/planner.py` |
 | Gemini client | `backend/app/services/gemini_service.py` |
 
-**The bank is larger than the path.** The bank holds 120 questions. `route.py` picks the 10 that fit best; the rest are not asked. The AI check asks about gaps as follow-up questions.
+**The bank is larger than the path.** The bank holds 120 questions. `route.py` picks the 10 that fit best; the rest are not asked. The AI check adds at most 3 follow-up questions per project, counting edge cases.
 
 **Estimates are advisory.** RealityCheck uses the effort table in `backend/agents/reality_check.py`. The hours are starting points, so adjust them to your own projects.
 

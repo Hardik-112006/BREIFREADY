@@ -26,6 +26,7 @@ from app.services.discovery.service import COMPLETED, answers_of
 from app.services.gemini_service import GeminiService
 
 ANALYSIS, MANUAL = "analysis", "manual"
+FOLLOWUP_LIMIT = 3  # questions and edge cases together, for the whole project
 
 
 def _rows(db: Session, model, project: Project) -> List[Any]:
@@ -95,8 +96,10 @@ def run_analysis(db: Session, project: Project, gemini: GeminiService) -> Orches
     result = OrchestratorAgent({"gemini": gemini}).process_request(payload)
 
     _replace_requirements(db, project, result)
-    _replace_questions(db, project, result.questions.questions)
-    _replace_scenarios(db, project, result.scenarios.scenarios)
+    questions, scenarios = _pick_followups(db, project, result.questions.questions, result.scenarios.scenarios)
+    _replace_questions(db, project, questions)
+    _replace_scenarios(db, project, scenarios)
+    result.summary["counts"].update(questions=len(questions), scenarios=len(scenarios))
     _replace_feasibility(db, project, result.reality)
     for request in _rows(db, ProjectRequest, project):
         request.status = "analyzed"
@@ -132,6 +135,22 @@ def _replace_requirements(db: Session, project: Project, result: OrchestratorOut
                 source_reference=item.source_ref, vague_terms=", ".join(item.vague_terms) or None,
                 validation_notes=item.notes, status="verified", origin=ANALYSIS,
             ))
+
+
+def _kept(db: Session, model, project: Project) -> List[Any]:
+    """Follow-ups that were answered or written by a person. A new analysis does not replace them."""
+    return [row for row in _rows(db, model, project) if row.origin != ANALYSIS]
+
+
+def _pick_followups(db: Session, project: Project, questions, scenarios) -> tuple:
+    """Fill the places that are left: questions first, but keep one for an edge case."""
+    asked = {q.question_text.lower() for q in _kept(db, Question, project)}
+    decided = {s.title.lower() for s in _kept(db, Scenario, project)}
+    questions = [q for q in questions if q.question_text.lower() not in asked]
+    scenarios = [s for s in scenarios if s.title.lower() not in decided]
+    room = max(0, FOLLOWUP_LIMIT - len(asked) - len(decided))
+    questions = questions[:room - 1 if scenarios and room > 1 else room]
+    return questions, scenarios[:room - len(questions)]
 
 
 def _replace_questions(db: Session, project: Project, items) -> List[Question]:
@@ -236,7 +255,8 @@ def generate_questions(db: Session, project: Project, gemini: GeminiService) -> 
     )
     db.commit()
     out = agent.generate_questions(payload)
-    rows = _replace_questions(db, project, out.questions)
+    room = max(0, FOLLOWUP_LIMIT - len(_kept(db, Question, project)) - len(_rows(db, Scenario, project)))
+    rows = _replace_questions(db, project, out.questions[:room])
     db.commit()
     return {"source": out.source, "ai_error": agent.error, "items": rows}
 
@@ -251,7 +271,8 @@ def generate_scenarios(db: Session, project: Project, gemini: GeminiService) -> 
     )
     db.commit()
     out = agent.generate_scenarios(payload)
-    rows = _replace_scenarios(db, project, out.scenarios)
+    room = max(0, FOLLOWUP_LIMIT - len(_kept(db, Scenario, project)) - len(_rows(db, Question, project)))
+    rows = _replace_scenarios(db, project, out.scenarios[:room])
     db.commit()
     return {"source": out.source, "ai_error": agent.error, "items": rows}
 

@@ -7,7 +7,8 @@ from pydantic import BaseModel
 
 from agents.base import BaseAgent, clip, dedupe
 
-MAX_SCENARIOS = 10
+MAX_SCENARIOS = 3
+_RISK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 
 
 @dataclass
@@ -130,7 +131,7 @@ _DEFAULT = (
 )
 
 _TASK = f"""Find edge cases this client has probably not thought about, based on the project below.
-Return 4 to {MAX_SCENARIOS} scenarios. Do not repeat something the requirements already settle.
+Return only the {MAX_SCENARIOS} that would do the most harm if nobody decides. Do not repeat something the requirements already settle.
 - scenario_prompt: a concrete "what should happen if" situation in everyday words.
 - options: 2 to 4 realistic business choices, with no technical terms.
 - edge_case_category: one lower-case word. risk_level: the harm if nobody decides."""
@@ -170,7 +171,9 @@ class ScenariosAgent(BaseAgent):
             items = self._from_rules(payload.facts)
         return ScenariosOutput(
             project_id=payload.project_id,
-            scenarios=dedupe(items, lambda i: i.title.lower())[:MAX_SCENARIOS],
+            scenarios=sorted(
+                dedupe(items, lambda i: i.title.lower()), key=lambda i: _RISK.get(i.risk_level, 2)
+            )[:MAX_SCENARIOS],
             source=self.source,
         )
 
