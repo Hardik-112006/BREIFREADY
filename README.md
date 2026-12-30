@@ -27,7 +27,7 @@ Freelancers, independent developers, and software agencies routinely lose time a
 - **Frontend:** React.js, Vite, JavaScript, Tailwind CSS, React Router, Axios, React Flow, Lucide Icons
 - **Backend:** Python, FastAPI, Pydantic, SQLAlchemy, Alembic, PyJWT, bcrypt
 - **Database:** PostgreSQL
-- **AI Layer:** Google Gemini API (backend-only configuration) + seven agents with rule-based fallback
+- **AI Layer:** Google Gemini API (backend-only configuration) + eight agents with rule-based fallback
 - **Testing:** Pytest + FastAPI `TestClient`, Vitest + React Testing Library
 - **Deployment & CI/CD:** Docker, Docker Compose, Render (`render.yaml`), Vercel (`frontend/vercel.json`), GitHub Actions (`.github/workflows/ci.yml`)
 
@@ -36,7 +36,10 @@ Freelancers, independent developers, and software agencies routinely lose time a
 1. The client or freelancer answers a questionnaire. Each answer decides which of the 120 questions still apply, so a portfolio site never sees payment or booking questions.
 2. When nothing is left to ask, the narrowed set of questions and answers is locked and sent to Gemini.
 3. Code checks what the AI returns. A requirement is **Confirmed** only if its quote appears word for word in the client's answers or messages.
-4. People answer follow-ups, decide edge cases, and approve the brief. Approval locks the scope.
+4. The client answers follow-ups and edge cases, then approves the brief on their own page. Approval locks the scope.
+5. The freelancer gets a development plan built from the approved scope.
+
+Client and freelancer see the same five steps: **Questions → AI check → Follow-ups → Brief and approval → Build**. A freelancer can start and send the client a link, or a client can start and share the finished brief with a freelancer.
 
 | Part | Location |
 |---|---|
@@ -45,6 +48,8 @@ Freelancers, independent developers, and software agencies routinely lose time a
 | Facts, conflicts and technical notes | `backend/app/services/discovery/facts.py` |
 | Agents (requirement, validation, questions, scenarios, reality check, scope guard, orchestrator) | `backend/agents/` |
 | Storing results, brief, score, approval | `backend/app/services/analysis.py` |
+| Client and freelancer roles, steps, sharing | `backend/app/services/collaboration.py` |
+| PDF and development plan | `backend/app/services/pdf.py`, `backend/app/services/plan.py`, `backend/agents/planner.py` |
 | Gemini client | `backend/app/services/gemini_service.py` |
 
 **Branching choices that go beyond the PDF.** Sets 6, 8 and 9 have a one-line screening question when earlier answers do not settle whether they apply. Account questions are skipped when only public visitors use the product and no account is needed. The "last slot" question is skipped when there is no capacity limit. Questions about data loss, input errors, restricted actions and audit history are skipped for information-only sites that store nothing.
@@ -66,8 +71,8 @@ BRIEFREADY/
 ├── TESTING.md
 ├── backend/
 │   ├── main.py / config.py
-│   ├── agents/          # 7 agents + shared base
-│   ├── alembic/         # PostgreSQL migrations (0001 to 0003)
+│   ├── agents/          # 8 agents + shared base
+│   ├── alembic/         # PostgreSQL migrations (0001 to 0004)
 │   ├── app/             # Core config, security, exceptions, models, schemas, routers
 │   ├── database/        # Session, init_db.py, seed.py
 │   ├── middleware/      # RequestContextMiddleware
@@ -86,7 +91,7 @@ BRIEFREADY/
         ├── flow/        # React Flow TraceabilityGraph
         ├── hooks/
         ├── layouts/     # Responsive AppLayout
-        ├── pages/       # 18 application pages
+        ├── pages/       # Application pages
         ├── routes/
         ├── services/    # Axios API clients
         ├── tests/       # Vitest + RTL suite
@@ -99,8 +104,8 @@ See [docs/API.md](docs/API.md) for the full list and the order to call it in. Sw
 
 ## 9. Database Structure
 
-15 PostgreSQL tables managed via SQLAlchemy ORM and Alembic:
-`users`, `projects`, `project_requests`, `requirements`, `evidence`, `questions`, `scenarios`, `feasibility_assessments`, `approved_scopes`, `scope_changes`, `brief_versions`, `client_responses`, `approval_records`, `discovery_sessions`, `discovery_answers`.
+16 PostgreSQL tables managed via SQLAlchemy ORM and Alembic:
+`users`, `projects`, `project_requests`, `requirements`, `evidence`, `questions`, `scenarios`, `feasibility_assessments`, `approved_scopes`, `scope_changes`, `brief_versions`, `client_responses`, `approval_records`, `discovery_sessions`, `discovery_answers`, `development_plans`.
 
 ## 10. Environment & Local Setup
 
@@ -157,5 +162,5 @@ docker compose up --build
 
 ## 14. Status
 
-- **Working:** conditional questionnaire with client link, AI analysis with evidence checks and rule-based fallback, follow-up questions, scenarios, feasibility, scope changes, understanding score, versioned briefs and approval.
-- **Not built yet:** email through Resend, Google sign-in, and approval of the brief through a client link (the freelancer records the client's decision).
+- **Working:** conditional questionnaire with client link, AI analysis with evidence checks and rule-based fallback, follow-up questions, scenarios, feasibility, scope changes, understanding score, versioned briefs, approval by the client on their own page, client and freelancer dashboards, sharing by link, PDF download and development plan.
+- **Not built yet:** email through Resend (links are shared by copy or WhatsApp) and Google sign-in.

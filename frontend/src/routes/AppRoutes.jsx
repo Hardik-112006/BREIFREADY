@@ -6,12 +6,16 @@ import ClientDiscoveryPage from '../pages/ClientDiscoveryPage';
 import DashboardPage from '../pages/DashboardPage';
 import DiscoveryPage from '../pages/DiscoveryPage';
 import EvidenceViewerPage from '../pages/EvidenceViewerPage';
+import InvitePage from '../pages/InvitePage';
 import LandingPage from '../pages/LandingPage';
 import LoginPage from '../pages/LoginPage';
+import MyClientsPage from '../pages/MyClientsPage';
 import MutualUnderstandingPage from '../pages/MutualUnderstandingPage';
 import NewProjectPage from '../pages/NewProjectPage';
+import PlanPage from '../pages/PlanPage';
 import QuestionsPage from '../pages/QuestionsPage';
 import RealityCheckPage from '../pages/RealityCheckPage';
+import ReceivedBriefsPage from '../pages/ReceivedBriefsPage';
 import RegisterPage from '../pages/RegisterPage';
 import RequestEditorPage from '../pages/RequestEditorPage';
 import RequirementAnalysisPage from '../pages/RequirementAnalysisPage';
@@ -27,6 +31,7 @@ export default function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/client/:token" element={<ClientDiscoveryPage />} />
+      <Route path="/invite/:token" element={<InvitePage />} />
 
       <Route
         path="/dashboard"
@@ -47,7 +52,7 @@ export default function AppRoutes() {
       <Route
         path="/projects/:projectId/discovery"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute freelancerOnly>
             <DiscoveryPage />
           </ProtectedRoute>
         }
@@ -55,7 +60,7 @@ export default function AppRoutes() {
       <Route
         path="/projects/:projectId/request"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute freelancerOnly>
             <RequestEditorPage />
           </ProtectedRoute>
         }
@@ -63,7 +68,7 @@ export default function AppRoutes() {
       <Route
         path="/projects/:projectId/requirements"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute freelancerOnly>
             <RequirementAnalysisPage />
           </ProtectedRoute>
         }
@@ -71,7 +76,7 @@ export default function AppRoutes() {
       <Route
         path="/projects/:projectId/evidence"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute freelancerOnly>
             <EvidenceViewerPage />
           </ProtectedRoute>
         }
@@ -79,7 +84,7 @@ export default function AppRoutes() {
       <Route
         path="/projects/:projectId/questions"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute freelancerOnly>
             <QuestionsPage />
           </ProtectedRoute>
         }
@@ -87,7 +92,7 @@ export default function AppRoutes() {
       <Route
         path="/projects/:projectId/scenarios"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute freelancerOnly>
             <ScenariosPage />
           </ProtectedRoute>
         }
@@ -95,7 +100,7 @@ export default function AppRoutes() {
       <Route
         path="/projects/:projectId/feasibility"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute freelancerOnly>
             <RealityCheckPage />
           </ProtectedRoute>
         }
@@ -103,7 +108,7 @@ export default function AppRoutes() {
       <Route
         path="/projects/:projectId/brief"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute freelancerOnly>
             <BriefEditorPage />
           </ProtectedRoute>
         }
@@ -111,7 +116,7 @@ export default function AppRoutes() {
       <Route
         path="/projects/:projectId/understanding"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute freelancerOnly>
             <MutualUnderstandingPage />
           </ProtectedRoute>
         }
@@ -119,7 +124,7 @@ export default function AppRoutes() {
       <Route
         path="/projects/:projectId/scope"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute freelancerOnly>
             <ScopeGuardPage />
           </ProtectedRoute>
         }
@@ -127,8 +132,32 @@ export default function AppRoutes() {
       <Route
         path="/projects/:projectId/approvals"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute freelancerOnly>
             <ApprovalHistoryPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/projects/:projectId/plan"
+        element={
+          <ProtectedRoute freelancerOnly>
+            <PlanPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/received"
+        element={
+          <ProtectedRoute freelancerOnly>
+            <ReceivedBriefsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/clients"
+        element={
+          <ProtectedRoute freelancerOnly>
+            <MyClientsPage />
           </ProtectedRoute>
         }
       />

@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, ArrowRight, CheckCircle2, FolderKanban, PlusCircle } from 'lucide-react';
+import { Activity, CheckCircle2, PlusCircle } from 'lucide-react';
+import ProjectCards from '../components/ProjectCards';
 import Card from '../components/ui/Card';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
-import StatusBadge from '../components/ui/StatusBadge';
+import { useAuth } from '../context/AuthContext';
 import AppLayout from '../layouts/AppLayout';
 import { projectService } from '../services/projectService';
 import { formatDate } from '../utils/formatters';
 
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const isClient = user?.role === 'client';
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -28,15 +31,17 @@ export default function DashboardPage() {
   }, []);
 
   const approvedCount = projects.filter((p) => p.status === 'approved').length;
-  const draftCount = projects.filter((p) => p.status !== 'approved').length;
+  const myTurnCount = projects.filter((p) => p.next_step && p.next_step.waiting_on === p.my_role).length;
 
   return (
     <AppLayout>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-extrabold text-navy-900">Project Dashboard</h1>
+          <h1 className="text-2xl font-extrabold text-navy-900">{isClient ? 'My Projects' : 'Project Dashboard'}</h1>
           <p className="text-sm text-navy-700/70">
-            Manage client requests, requirement intelligence, and brief approvals.
+            {isClient
+              ? 'Answer questions, approve briefs, and share them with a freelancer.'
+              : 'Manage client requests, requirement intelligence, and brief approvals.'}
           </p>
         </div>
         <Link
@@ -53,8 +58,8 @@ export default function DashboardPage() {
           <p className="text-3xl font-extrabold text-navy-900 mt-1">{projects.length}</p>
         </Card>
         <Card>
-          <p className="text-xs font-semibold uppercase text-navy-700/70">Draft / In Review</p>
-          <p className="text-3xl font-extrabold text-teal-600 mt-1">{draftCount}</p>
+          <p className="text-xs font-semibold uppercase text-navy-700/70">Waiting For You</p>
+          <p className="text-3xl font-extrabold text-teal-600 mt-1">{myTurnCount}</p>
         </Card>
         <Card>
           <p className="text-xs font-semibold uppercase text-navy-700/70">Approved Briefs</p>
@@ -67,7 +72,11 @@ export default function DashboardPage() {
       {!loading && !error && projects.length === 0 && (
         <EmptyState
           title="No projects yet"
-          description="Create your first project to capture a client request and run BriefReady analysis."
+          description={
+            isClient
+              ? 'Describe your idea and answer a few questions. BriefReady turns them into a brief a freelancer can price.'
+              : 'Create your first project to capture a client request and run BriefReady analysis.'
+          }
           action={
             <Link
               to="/projects/new"
@@ -81,36 +90,11 @@ export default function DashboardPage() {
 
       {!loading && !error && projects.length > 0 && (
         <div className="grid lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 grid sm:grid-cols-2 gap-4">
-            {projects.map((project) => (
-              <div
-                key={project.id}
-                className="rounded-2xl bg-white border border-slate-200 p-5 flex flex-col justify-between hover:border-teal-500/50 transition"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <FolderKanban className="h-5 w-5 text-teal-600 shrink-0 mt-0.5" />
-                    <StatusBadge value={project.status} />
-                  </div>
-                  <h2 className="text-lg font-bold text-navy-900">{project.title}</h2>
-                  <p className="text-xs font-medium text-navy-700/70 mt-0.5">
-                    Client: {project.client_name}
-                  </p>
-                  {project.summary && (
-                    <p className="text-sm text-navy-700/80 mt-3 line-clamp-2">{project.summary}</p>
-                  )}
-                </div>
-                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-                  <Link
-                    to={`/projects/${project.id}/discovery`}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-600 hover:text-teal-700"
-                  >
-                    Open Workspace <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                  <span className="text-[11px] text-slate-400">{formatDate(project.updated_at)}</span>
-                </div>
-              </div>
-            ))}
+          <div className="lg:col-span-2">
+            <ProjectCards
+              projects={projects}
+              linkFor={(p) => (isClient ? `/client/${p.client_token}` : `/projects/${p.id}/discovery`)}
+            />
           </div>
 
           <Card

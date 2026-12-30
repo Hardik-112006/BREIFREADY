@@ -12,6 +12,7 @@ from app.db.session import get_db
 from app.models.brief import BriefVersion
 from app.models.user import User
 from app.schemas.brief import BriefVersionCreate, BriefVersionRead, BriefVersionUpdate
+from app.services.analysis import update_brief as edit_draft
 from validators.request_validators import assert_project_owner
 
 router = APIRouter(prefix="/api/briefs", tags=["Briefs (/api/briefs)"])
@@ -50,7 +51,7 @@ def create_brief(
     item = BriefVersion(
         project_id=project_id,
         version_number=max_version + 1,
-        **payload.model_dump(),
+        **payload.model_dump(exclude={"status"}),
     )
     db.add(item)
     db.commit()
@@ -69,8 +70,4 @@ def update_brief(
     if item is None:
         raise ResourceNotFoundError("BriefVersion", brief_id)
     assert_project_owner(db, item.project_id, current_user)
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(item, field, value)
-    db.commit()
-    db.refresh(item)
-    return BriefVersionRead.model_validate(item)
+    return BriefVersionRead.model_validate(edit_draft(db, item, payload.model_dump(exclude_unset=True)))

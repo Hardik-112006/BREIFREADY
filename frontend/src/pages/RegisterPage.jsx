@@ -1,19 +1,21 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import FormField from '../components/ui/FormField';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { nextPath } from '../utils/navigation';
 import { validateEmail, validatePassword, validateRequired } from '../utils/validators';
 
 export default function RegisterPage() {
   const { register } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [form, setForm] = useState({
     full_name: '',
     email: '',
     password: '',
-    role: 'developer',
+    role: ['client', 'freelancer', 'agency'].includes(params.get('role')) ? params.get('role') : 'developer',
     organization: '',
   });
   const [errors, setErrors] = useState({});
@@ -37,7 +39,7 @@ export default function RegisterPage() {
     try {
       await register(form);
       addToast('Account created successfully.');
-      navigate('/dashboard');
+      navigate(nextPath(params));
     } catch (err) {
       setServerError(err.response?.data?.detail || 'Registration failed. Please check your details.');
     } finally {
@@ -95,7 +97,7 @@ export default function RegisterPage() {
             />
           </FormField>
           <div className="grid grid-cols-2 gap-3">
-            <FormField label="Role" htmlFor="role">
+            <FormField label="I am a" htmlFor="role">
               <select
                 id="role"
                 value={form.role}
@@ -105,7 +107,7 @@ export default function RegisterPage() {
                 <option value="developer">Developer</option>
                 <option value="freelancer">Freelancer</option>
                 <option value="agency">Agency</option>
-                <option value="client">Client</option>
+                <option value="client">Client (I need something built)</option>
               </select>
             </FormField>
             <FormField label="Organization" htmlFor="organization">
@@ -129,7 +131,7 @@ export default function RegisterPage() {
 
         <p className="mt-6 text-center text-xs text-navy-700/70">
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-teal-600 hover:underline">
+          <Link to={{ pathname: "/login", search: params.toString() }} className="font-semibold text-teal-600 hover:underline">
             Sign in
           </Link>
         </p>

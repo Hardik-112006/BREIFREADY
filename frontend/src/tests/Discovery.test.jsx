@@ -129,6 +129,22 @@ describe('DiscoveryPage', () => {
     expect(screen.getByLabelText('Products')).not.toBeChecked();
   });
 
+  it('groups the questions into sections', async () => {
+    const section = (id, title, over) => ({ id, title, answered: 0, remaining: 0, current: false, needed: true, ...over });
+    apiClient.get.mockResolvedValue({
+      data: state({
+        sections: [
+          section('S01', 'Business', { answered: 9 }),
+          section('S05', 'Payments', { remaining: 4, current: true }),
+          section('S06', 'Bookings', { needed: false }),
+        ],
+      }),
+    });
+    renderAt('/projects/7/discovery');
+    expect(await screen.findByText('Section 2 of 2: Payments')).toBeInTheDocument();
+    expect(screen.getByText('Not needed for this project: Bookings')).toBeInTheDocument();
+  });
+
   it('completes the set and sends it for analysis', async () => {
     apiClient.get.mockImplementation((url) =>
       Promise.resolve({ data: url.endsWith('technical-notes') ? { notes: [] } : state(done) })
@@ -157,13 +173,48 @@ describe('DiscoveryPage', () => {
   });
 });
 
+const portal = (over = {}) => ({
+  project_id: null,
+  project_title: 'Bakery',
+  client_name: 'Asha',
+  freelancer_name: 'Farah',
+  questionnaire_status: 'completed',
+  is_client: false,
+  client_linked: false,
+  can_edit: true,
+  can_run_analysis: false,
+  can_invite: false,
+  invite_token: null,
+  followups: [],
+  scenarios: [],
+  brief: null,
+  next_step: { waiting_on: 'freelancer', text: 'Create the brief' },
+  ...over,
+});
+
+const brief = {
+  id: 9,
+  version_number: 2,
+  title: 'Bakery brief',
+  content_markdown: '# Bakery\n\n## Scope\n- **Online payment** <script>x</script>',
+  status: 'sent',
+  decisions: [],
+};
+
+function servePortal(data) {
+  apiClient.get.mockImplementation((url) =>
+    Promise.resolve({ data: url.startsWith('/public/portal') ? data : state({ ...done, status: 'completed' }) })
+  );
+}
+
 describe('ClientDiscoveryPage', () => {
   it('works without an account and is read-only after sending', async () => {
-    apiClient.get.mockResolvedValue({ data: state({ ...done, status: 'completed' }) });
+    servePortal(portal());
     renderAt('/client/tok');
     expect(await screen.findByText(/your answers were sent/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Bakery' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Change answer/ })).toBeNull();
+    expect(apiClient.get).toHaveBeenCalledWith('/public/portal/tok');
     expect(apiClient.get).toHaveBeenCalledWith('/public/discovery/tok');
   });
 
@@ -171,6 +222,56 @@ describe('ClientDiscoveryPage', () => {
     apiClient.get.mockRejectedValue({ response: { data: { detail: 'This link is not valid any more.' } } });
     renderAt('/client/bad');
     await waitFor(() => expect(screen.getByText('This link is not valid any more.')).toBeInTheDocument());
+  });
+
+  it('lets the client ask for changes or approve the brief', async () => {
+    servePortal(portal({ brief }));
+    apiClient.post.mockResolvedValue({
+      data: portal({
+        brief: {
+          ...brief,
+          status: 'approved',
+          decisions: [{ name: 'Asha', decision: 'approved', at: '2026-12-30T10:00:00Z', source: 'client_link' }],
+        },
+      }),
+    });
+    renderAt('/client/tok');
+    expect(await screen.findByText('Online payment')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for changes' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Write what should change.');
+    expect(apiClient.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve brief' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Approve brief' })).toBeNull());
+    expect(apiClient.post).toHaveBeenCalledWith('/public/portal/tok/brief/9/decision', {
+      approver_name: 'Asha',
+      decision: 'approved',
+      comments: null,
+    });
+  });
+
+  it('saves follow-up answers and edge-case choices', async () => {
+    const data = portal({
+      followups: [{ id: 3, question: 'Which payment methods?', why: 'Affects cost', answer: null }],
+      scenarios: [{ id: 4, title: 'Late', question: 'Paid late?', options: ['Wait', 'Cancel'], answer: null }],
+    });
+    servePortal(data);
+    apiClient.put.mockResolvedValue({ data });
+    renderAt('/client/tok');
+    fireEvent.change(await screen.findByLabelText('Which payment methods?'), { target: { value: 'UPI' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledTimes(2));
+    expect(apiClient.put.mock.calls).toEqual([
+      ['/public/portal/tok/followups/question/3', { answer: 'UPI' }],
+      ['/public/portal/tok/followups/scenario/4', { answer: 'Cancel' }],
+    ]);
+  });
+
+  it('asks for sign-in when a client account is linked', async () => {
+    servePortal(portal({ brief, client_linked: true, can_edit: false }));
+    renderAt('/client/tok');
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login?next=%2Fclient%2Ftok');
+    expect(screen.queryByRole('button', { name: 'Approve brief' })).toBeNull();
   });
 });
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import ShareLink from '../components/ShareLink';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
@@ -7,7 +8,9 @@ import StatusBadge from '../components/ui/StatusBadge';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
 import { analysisService, errorMessage, sourceMessage } from '../services/analysisService';
+import { collaborationService } from '../services/portalService';
 import { questionService } from '../services/requirementService';
+import { clientUrl } from '../utils/navigation';
 
 export default function QuestionsPage() {
   const { projectId } = useParams();
@@ -16,6 +19,7 @@ export default function QuestionsPage() {
   const [questionText, setQuestionText] = useState('');
   const [rationale, setRationale] = useState('');
   const [generating, setGenerating] = useState(false);
+  const [sentToken, setSentToken] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -59,12 +63,23 @@ export default function QuestionsPage() {
     setGenerating(true);
     try {
       const { data } = await analysisService.generateQuestions(projectId);
+      setSentToken('');
       addToast(sourceMessage(data), 'info');
       load();
     } catch (err) {
       addToast(errorMessage(err, 'Could not generate questions. Try again.'), 'error');
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const handleSend = async () => {
+    try {
+      const { data } = await collaborationService.sendFollowups(projectId);
+      setSentToken(data.share_token);
+      addToast('Your client can now see these questions.');
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not send the questions. Try again.'), 'error');
     }
   };
 
@@ -77,10 +92,24 @@ export default function QuestionsPage() {
             Follow-up questions for what the questionnaire left open.
           </p>
         </div>
-        <Button variant="accent" onClick={handleGenerate} disabled={generating}>
-          {generating ? 'Generating...' : 'Generate questions'}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="accent" onClick={handleGenerate} disabled={generating}>
+            {generating ? 'Generating...' : 'Generate questions'}
+          </Button>
+          <Button onClick={handleSend} disabled={generating || questions.length === 0}>
+            Send to client
+          </Button>
+        </div>
       </div>
+      {sentToken && (
+        <Card className="mb-6" title="Sent to the client page" subtitle="Edge cases from ScenarioStress are included.">
+          <ShareLink
+            url={clientUrl(sentToken)}
+            label="Client link"
+            message="A few follow-up questions about your project:"
+          />
+        </Card>
+      )}
 
       <Card className="mb-6">
         <form onSubmit={handleCreate} className="space-y-3">

@@ -1,5 +1,7 @@
 """FastAPI dependencies for authentication and project authorization."""
 
+from typing import Optional
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 import jwt
@@ -41,15 +43,33 @@ def get_current_user(
     return user
 
 
+optional_oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl=f"{settings.API_V1_PREFIX}/auth/login", auto_error=False
+)
+
+
+def get_optional_user(
+    token: Optional[str] = Depends(optional_oauth2_scheme),
+    db: Session = Depends(get_db),
+) -> Optional[User]:
+    """The signed-in user on public pages, or None for visitors and expired sessions."""
+    if not token:
+        return None
+    try:
+        return get_current_user(token, db)
+    except HTTPException:
+        return None
+
+
 def get_owned_project(
     project_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Project:
-    """Fetch a project and ensure it belongs to the current user."""
+    """Fetch a project and ensure the user works on it as its creator or freelancer."""
     project = db.query(Project).filter(Project.id == project_id).first()
     if project is None:
         raise ResourceNotFoundError("Project", project_id)
-    if project.owner_id != current_user.id:
+    if not project.is_workspace_member(current_user.id):
         raise PermissionDeniedError("You do not have access to this project.")
     return project

@@ -117,6 +117,24 @@ def _public_question(question: Dict[str, Any], answer: Optional[engine.Answer], 
     return data
 
 
+def _sections(path: engine.Path_, next_id: Optional[str]) -> List[Dict[str, Any]]:
+    """Question sets in order, with what is answered, still possible, or not needed."""
+    index = engine.question_index()
+    sections: Dict[str, Dict[str, Any]] = {}
+    for qid, question in index.items():
+        row = sections.setdefault(
+            question["set_id"],
+            {"id": question["set_id"], "title": question["set_title"], "answered": 0, "remaining": 0,
+             "current": False, "needed": False},
+        )
+        row["answered"] += qid in path.active
+        row["remaining"] += qid in path.pending
+        row["current"] = row["current"] or qid == next_id
+        # A screening question alone ("do you need bookings?" - no) does not make a section apply.
+        row["needed"] = row["needed"] or qid in path.pending or (qid in path.active and not question["gate"])
+    return list(sections.values())
+
+
 def build_state(session: DiscoverySession, for_client: bool = False) -> Dict[str, Any]:
     """Next question, progress and the answers so far."""
     answers = answers_of(session)
@@ -133,6 +151,7 @@ def build_state(session: DiscoverySession, for_client: bool = False) -> Dict[str
              "open_reason": final[qid]["open_reason"]}
             for qid in path.active
         ],
+        "sections": _sections(path, path.next_id),
         "progress": {
             "total": len(index), "answered": answered, "possible_remaining": pending,
             "ruled_out": len(path.skipped),

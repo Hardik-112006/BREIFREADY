@@ -1,6 +1,7 @@
 """Custom application exceptions and FastAPI exception handlers."""
 
 from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -51,7 +52,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content={
                 "detail": "Validation error",
-                "errors": exc.errors(),
+                "errors": jsonable_encoder(exc.errors(), custom_encoder={ValueError: str}),
             },
         )
 

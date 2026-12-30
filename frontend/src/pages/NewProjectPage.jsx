@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import FormField from '../components/ui/FormField';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
 import { projectService } from '../services/projectService';
@@ -11,6 +12,8 @@ import { validateEmail, validateRequired } from '../utils/validators';
 export default function NewProjectPage() {
   const navigate = useNavigate();
   const { addToast } = useToast();
+  const { user } = useAuth();
+  const isClient = user?.role === 'client';
   const [form, setForm] = useState({
     title: '',
     client_name: '',
@@ -24,9 +27,10 @@ export default function NewProjectPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const clientName = isClient ? user.full_name : form.client_name;
     const nextErrors = {
       title: validateRequired(form.title, 'Project title', 2),
-      client_name: validateRequired(form.client_name, 'Client name', 2),
+      client_name: validateRequired(clientName, 'Client name', 2),
       client_email: form.client_email ? validateEmail(form.client_email) : '',
     };
     if (nextErrors.title || nextErrors.client_name || nextErrors.client_email) {
@@ -38,7 +42,7 @@ export default function NewProjectPage() {
     try {
       const projRes = await projectService.create({
         title: form.title,
-        client_name: form.client_name,
+        client_name: clientName,
         client_email: form.client_email || null,
         summary: form.summary || null,
       });
@@ -47,10 +51,16 @@ export default function NewProjectPage() {
         await projectService.createRequest(projectId, {
           source_type: form.source_type,
           raw_content: form.raw_content,
-          sender_name: form.client_name,
+          sender_name: clientName,
         });
       }
       addToast('Project created.');
+      if (isClient) {
+        const { data } = await projectService.list();
+        const token = data.find((p) => p.id === projectId)?.client_token;
+        navigate(token ? `/client/${token}` : '/dashboard');
+        return;
+      }
       navigate(`/projects/${projectId}/discovery`);
     } catch (err) {
       addToast(err.response?.data?.detail || 'Could not create project.', 'error');
@@ -64,7 +74,9 @@ export default function NewProjectPage() {
       <div className="max-w-2xl mx-auto">
         <h1 className="text-2xl font-extrabold text-navy-900 mb-1">Create Project</h1>
         <p className="text-sm text-navy-700/70 mb-6">
-          Capture client details and paste their initial email, chat, or meeting notes.
+          {isClient
+            ? 'Describe your idea in your own words. Next, you answer questions that fit your project.'
+            : 'Capture client details and paste their initial email, chat, or meeting notes.'}
         </p>
 
         <Card>
@@ -78,6 +90,7 @@ export default function NewProjectPage() {
                 placeholder="Customer Portal Modernization"
               />
             </FormField>
+            {!isClient && (
             <div className="grid md:grid-cols-2 gap-4">
               <FormField label="Client Name" htmlFor="np-client" error={errors.client_name}>
                 <input
@@ -99,6 +112,7 @@ export default function NewProjectPage() {
                 />
               </FormField>
             </div>
+            )}
             <FormField label="Summary" htmlFor="np-sum">
               <input
                 id="np-sum"
@@ -108,14 +122,14 @@ export default function NewProjectPage() {
                 placeholder="Short overview of project goals"
               />
             </FormField>
-            <FormField label="Initial Client Request (optional)" htmlFor="np-raw">
+            <FormField label={isClient ? 'Your idea (optional)' : 'Initial Client Request (optional)'} htmlFor="np-raw">
               <textarea
                 id="np-raw"
                 rows={5}
                 value={form.raw_content}
                 onChange={(e) => setForm({ ...form, raw_content: e.target.value })}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                placeholder="Paste raw client email, Slack thread, or meeting notes..."
+                placeholder={isClient ? 'I want customers to order from my bakery online...' : 'Paste raw client email, Slack thread, or meeting notes...'}
               />
             </FormField>
             <Button type="submit" disabled={submitting}>

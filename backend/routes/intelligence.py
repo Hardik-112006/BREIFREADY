@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
-from app.core.exceptions import BriefReadyException, ResourceNotFoundError
+from app.core.exceptions import ResourceNotFoundError
 from app.db.session import get_db
 from app.models.brief import BriefVersion
 from app.models.requirement import Requirement
@@ -24,7 +24,7 @@ from app.schemas.discovery import (
 from app.schemas.question import QuestionRead
 from app.schemas.requirement import RequirementRead
 from app.schemas.scenario import ScenarioRead
-from app.services import analysis
+from app.services import analysis, collaboration
 from app.services.gemini_service import GeminiService, get_gemini_service
 from validators.request_validators import assert_project_owner
 
@@ -146,15 +146,11 @@ def edit_brief(
     brief_id: int, payload: BriefVersionUpdate, db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> BriefVersionRead:
-    """Edit a draft. Approved briefs are locked; approval has its own endpoint."""
+    """Edit a draft. Versions the client has seen are locked."""
     brief = _owned_brief(brief_id, db, user)
-    if brief.status == "approved":
-        raise BriefReadyException("An approved brief cannot be edited. Create a new version.", 409)
-    for name, value in payload.model_dump(exclude_unset=True, exclude={"status"}).items():
-        if value is not None:
-            setattr(brief, name, value)
-    db.commit()
-    return BriefVersionRead.model_validate(brief)
+    return BriefVersionRead.model_validate(
+        analysis.update_brief(db, brief, payload.model_dump(exclude_unset=True))
+    )
 
 
 @router.post("/brief/{brief_id}/approve", response_model=ApprovalRead, status_code=status.HTTP_201_CREATED)
@@ -165,7 +161,7 @@ def approve_brief(
     """Record a decision. Approval locks the confirmed requirements as the scope baseline."""
     brief = _owned_brief(brief_id, db, user)
     data = {"brief_version_id": brief.id, **payload.model_dump()}
-    return ApprovalRead.model_validate(analysis.record_approval(db, brief.project, data))
+    return ApprovalRead.model_validate(collaboration.decide(db, brief.project, user, data))
 
 
 @router.post("/workflow/run")
@@ -177,6 +173,8 @@ def run_workflow(
     project = assert_project_owner(db, project_id, user)
     result = analysis.run_analysis(db, project, gemini)
     brief_id = analysis.generate_brief(db, project).id if result.validation.items else None
+    if collaboration.role_in(project, user) == collaboration.CLIENT:
+        collaboration.publish_client_run(db, project, brief_id)
     return {
         "project_id": project.id, "workflow_stage": result.workflow_stage,
         "executed_agents": result.executed_agents, "summary": result.summary, "status": result.status,

@@ -15,7 +15,7 @@ from app.schemas.approval import (
     ClientResponseCreate,
     ClientResponseRead,
 )
-from app.services.analysis import record_approval
+from app.services.collaboration import decide
 from validators.request_validators import assert_project_owner
 
 router = APIRouter(prefix="/api/approvals", tags=["Approvals (/api/approvals)"])
@@ -45,7 +45,7 @@ def create_approval(
     current_user: User = Depends(get_current_user),
 ) -> ApprovalRead:
     project = assert_project_owner(db, project_id, current_user)
-    record = record_approval(db, project, payload.model_dump())
+    record = decide(db, project, current_user, payload.model_dump())
     return ApprovalRead.model_validate(record)
 
 

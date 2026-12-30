@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_owned_project
-from app.core.exceptions import ResourceNotFoundError
+from app.core.exceptions import PermissionDeniedError, ResourceNotFoundError
 from app.db.session import get_db
 from app.models.project import Project, ProjectRequest
 from app.models.user import User
@@ -17,23 +17,19 @@ from app.schemas.project import (
     ProjectRequestRead,
     ProjectUpdate,
 )
+from app.schemas.portal import ProjectCard
+from app.services import collaboration
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
 
-@router.get("", response_model=List[ProjectRead])
+@router.get("", response_model=List[ProjectCard])
 def list_projects(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> List[ProjectRead]:
-    """List all projects owned by the authenticated user."""
-    projects = (
-        db.query(Project)
-        .filter(Project.owner_id == current_user.id)
-        .order_by(Project.updated_at.desc())
-        .all()
-    )
-    return [ProjectRead.model_validate(p) for p in projects]
+) -> List[ProjectCard]:
+    """List every project the user takes part in, as client or freelancer."""
+    return [ProjectCard.model_validate(p) for p in collaboration.list_projects(db, current_user)]
 
 
 @router.post("", response_model=ProjectRead, status_code=status.HTTP_201_CREATED)
@@ -43,17 +39,15 @@ def create_project(
     current_user: User = Depends(get_current_user),
 ) -> ProjectRead:
     """Create a new BriefReady project."""
-    project = Project(owner_id=current_user.id, **payload.model_dump())
-    db.add(project)
-    db.commit()
-    db.refresh(project)
-    return ProjectRead.model_validate(project)
+    return ProjectRead.model_validate(collaboration.create_project(db, current_user, payload.model_dump()))
 
 
-@router.get("/{project_id}", response_model=ProjectRead)
-def get_project(project: Project = Depends(get_owned_project)) -> ProjectRead:
-    """Retrieve a single project by ID."""
-    return ProjectRead.model_validate(project)
+@router.get("/{project_id}", response_model=ProjectCard)
+def get_project(
+    project: Project = Depends(get_owned_project), current_user: User = Depends(get_current_user)
+) -> ProjectCard:
+    """One project with its current step."""
+    return ProjectCard.model_validate(collaboration.project_card(project, current_user))
 
 
 @router.patch("/{project_id}", response_model=ProjectRead)
@@ -74,8 +68,11 @@ def update_project(
 def delete_project(
     project: Project = Depends(get_owned_project),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> None:
-    """Delete a project and all cascaded child records."""
+    """Delete a project and all cascaded child records. Only its creator may do this."""
+    if project.owner_id != current_user.id:
+        raise PermissionDeniedError("Only the person who created this project can delete it.")
     db.delete(project)
     db.commit()
 

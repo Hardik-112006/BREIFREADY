@@ -68,7 +68,8 @@ def _ready_sources(db: Session, project: Project) -> List[Source]:
     return sources
 
 
-def _facts(project: Project) -> Dict[str, Any]:
+def project_facts(project: Project) -> Dict[str, Any]:
+    """Yes/no facts from the questionnaire."""
     answers = answers_of(project.discovery_session)
     return derive_facts(answers) if answers else {}
 
@@ -76,7 +77,7 @@ def _facts(project: Project) -> Dict[str, Any]:
 def run_analysis(db: Session, project: Project, gemini: GeminiService) -> OrchestratorOutput:
     """Run all agents on the final question set and store the results."""
     sources = _ready_sources(db, project)
-    facts = _facts(project)
+    facts = project_facts(project)
     kept_questions = [
         q for q in _rows(db, Question, project) if q.origin == MANUAL or (q.answer_text or "").strip()
     ]
@@ -146,6 +147,7 @@ def _replace_questions(db: Session, project: Project, items) -> List[Question]:
         for i in items if i.question_text.lower() not in kept
     ]
     db.add_all(rows)
+    project.followups_sent_at = None  # new questions are checked by a person before the client sees them
     db.flush()
     return rows
 
@@ -245,7 +247,7 @@ def generate_scenarios(db: Session, project: Project, gemini: GeminiService) -> 
     agent = ScenariosAgent({"gemini": gemini})
     payload = ScenariosInput(
         project.id, project.summary or project.title,
-        [r.title for r in _rows(db, Requirement, project) if r.category == "confirmed"], _facts(project),
+        [r.title for r in _rows(db, Requirement, project) if r.category == "confirmed"], project_facts(project),
     )
     db.commit()
     out = agent.generate_scenarios(payload)
@@ -259,7 +261,7 @@ def reality_check(
     client_timeline_weeks: Optional[int], hourly_rate: Optional[float],
 ) -> Dict[str, Any]:
     """Estimate effort and compare it with the client's budget and date."""
-    facts = _facts(project)
+    facts = project_facts(project)
     count = len(_rows(db, Requirement, project))
     if not facts and not count:
         raise BriefReadyException("Answer the questionnaire or add requirements before checking feasibility.", 409)
@@ -376,6 +378,18 @@ def generate_brief(db: Session, project: Project, title: Optional[str] = None) -
     return row
 
 
+def update_brief(db: Session, brief: BriefVersion, data: Dict[str, Any]) -> BriefVersion:
+    """Edit a draft. Once the client has seen a version it is locked, so a decision always fits its text."""
+    if brief.status != "draft":
+        raise BriefReadyException("This version was already sent to the client. Save a new version instead.", 409)
+    for name, value in data.items():
+        if name != "status" and value is not None:  # status only changes by sending or deciding
+            setattr(brief, name, value)
+    db.commit()
+    db.refresh(brief)
+    return brief
+
+
 def record_approval(db: Session, project: Project, data: Dict[str, Any]) -> ApprovalRecord:
     """Store a decision. Approval also locks confirmed requirements as the scope baseline."""
     brief = db.query(BriefVersion).filter(
@@ -383,6 +397,8 @@ def record_approval(db: Session, project: Project, data: Dict[str, Any]) -> Appr
     ).first()
     if brief is None:
         raise ResourceNotFoundError("BriefVersion", data["brief_version_id"])
+    if brief.status == "approved":
+        raise BriefReadyException("This version is already approved.", 409)
     record = ApprovalRecord(project_id=project.id, **data)
     brief.status = data["decision"]
     if data["decision"] == "approved":

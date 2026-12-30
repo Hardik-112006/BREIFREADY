@@ -5,17 +5,18 @@ from typing import List
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_owned_project
+from app.api.deps import get_current_user, get_owned_project
 from app.db.session import get_db
 from app.models.brief import ApprovalRecord, ClientResponse
 from app.models.project import Project
+from app.models.user import User
 from app.schemas.approval import (
     ApprovalCreate,
     ApprovalRead,
     ClientResponseCreate,
     ClientResponseRead,
 )
-from app.services.analysis import record_approval
+from app.services.collaboration import decide
 
 router = APIRouter(prefix="/projects/{project_id}", tags=["Approvals"])
 
@@ -73,7 +74,8 @@ def create_approval(
     payload: ApprovalCreate,
     project: Project = Depends(get_owned_project),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> ApprovalRead:
     """Record an approval decision for a specific brief version."""
-    record = record_approval(db, project, payload.model_dump())
+    record = decide(db, project, current_user, payload.model_dump())
     return ApprovalRead.model_validate(record)

@@ -34,6 +34,7 @@ from routes import (
     users as api_users,
     discovery,
     intelligence,
+    portal,
 )
 
 settings = get_settings()
@@ -98,6 +99,7 @@ def create_application() -> FastAPI:
     for base in ("/api", prefix):
         app.include_router(discovery.router, prefix=base)
         app.include_router(intelligence.router, prefix=base)
+        app.include_router(portal.router, prefix=base)
 
     @app.get("/health", tags=["Health"])
     def health_check() -> dict[str, str]:

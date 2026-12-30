@@ -90,6 +90,9 @@ class ApprovalRecord(TimestampMixin, Base):
     approver_name: Mapped[str] = mapped_column(String(150), nullable=False)
     approver_role: Mapped[str] = mapped_column(String(50), default="client", nullable=False)
     decision: Mapped[str] = mapped_column(String(50), default="approved", nullable=False)
+    source: Mapped[str] = mapped_column(
+        String(30), default="recorded_by_freelancer", server_default="recorded_by_freelancer", nullable=False
+    )  # client_account | client_link | recorded_by_freelancer
     comments: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     approved_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False

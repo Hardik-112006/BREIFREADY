@@ -29,5 +29,6 @@ class User(TimestampMixin, Base):
     projects: Mapped[List["Project"]] = relationship(
         "Project",
         back_populates="owner",
+        foreign_keys="Project.owner_id",
         cascade="all, delete-orphan",
     )

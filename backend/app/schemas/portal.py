@@ -1,0 +1,36 @@
+"""Schemas for the client page."""
+
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, Field, model_validator
+
+from app.schemas.project import ProjectRead
+
+
+class FollowupAnswerIn(BaseModel):
+    answer: str = Field(..., max_length=2000)
+
+
+class ClientDecisionIn(BaseModel):
+    approver_name: str = Field(..., min_length=2, max_length=150)
+    decision: str = Field(..., pattern="^(approved|changes_requested|rejected)$")
+    comments: Optional[str] = Field(default=None, max_length=4000)
+
+    @model_validator(mode="after")
+    def changes_need_a_comment(self) -> "ClientDecisionIn":
+        if self.decision == "changes_requested" and not (self.comments or "").strip():
+            raise ValueError("Say what should change.")
+        return self
+
+
+class ProjectCard(ProjectRead):
+    """A project as one of its two sides sees it on the dashboard."""
+
+    my_role: Optional[str] = None
+    is_owner: bool
+    client_linked: bool
+    freelancer_name: Optional[str] = None
+    client_token: Optional[str] = None
+    next_step: Dict[str, Any]
+    steps: List[Dict[str, Any]]
+    has_new_answers: bool

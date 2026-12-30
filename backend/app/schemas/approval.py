@@ -49,6 +49,7 @@ class ApprovalRead(BaseModel):
     approver_name: str
     approver_role: str
     decision: str
+    source: str = "recorded_by_freelancer"
     comments: Optional[str] = None
     approved_at: Optional[datetime] = None
     status: str

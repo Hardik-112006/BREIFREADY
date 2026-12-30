@@ -12,6 +12,7 @@ from app.db.session import get_db
 from app.models.brief import BriefVersion
 from app.models.project import Project
 from app.schemas.brief import BriefVersionCreate, BriefVersionRead, BriefVersionUpdate
+from app.services.analysis import update_brief
 
 router = APIRouter(prefix="/projects/{project_id}/briefs", tags=["Briefs"])
 
@@ -47,7 +48,7 @@ def create_brief_version(
     item = BriefVersion(
         project_id=project.id,
         version_number=max_version + 1,
-        **payload.model_dump(),
+        **payload.model_dump(exclude={"status"}),
     )
     db.add(item)
     db.commit()
@@ -70,8 +71,4 @@ def update_brief_version(
     )
     if item is None:
         raise ResourceNotFoundError("BriefVersion", brief_id)
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(item, field, value)
-    db.commit()
-    db.refresh(item)
-    return BriefVersionRead.model_validate(item)
+    return BriefVersionRead.model_validate(update_brief(db, item, payload.model_dump(exclude_unset=True)))

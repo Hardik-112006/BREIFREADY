@@ -9,7 +9,7 @@ const WORKFLOW_STEPS = [
   '3. Evidence quotes & contradictions checked',
   '4. Ranked questions & edge-case scenarios',
   '5. RealityCheck feasibility & ScopeGuard baseline',
-  '6. Brief edited, scored & client-approved',
+  '6. Client approves the brief on their own page',
 ];
 
 export default function LandingPage() {

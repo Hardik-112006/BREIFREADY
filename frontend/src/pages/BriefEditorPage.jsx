@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Handshake } from 'lucide-react';
+import { Download, Handshake, Send } from 'lucide-react';
 import MutualUnderstandingGauge from '../components/MutualUnderstandingGauge';
+import ShareLink from '../components/ShareLink';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import { ErrorState, LoadingState } from '../components/ui/States';
@@ -10,6 +11,9 @@ import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
 import { analysisService, errorMessage } from '../services/analysisService';
 import { briefService } from '../services/briefService';
+import { collaborationService } from '../services/portalService';
+import { projectService } from '../services/projectService';
+import { clientUrl } from '../utils/navigation';
 
 export default function BriefEditorPage() {
   const { projectId } = useParams();
@@ -21,6 +25,7 @@ export default function BriefEditorPage() {
   );
   const [score, setScore] = useState(0);
   const [generating, setGenerating] = useState(false);
+  const [sentToken, setSentToken] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -58,13 +63,35 @@ export default function BriefEditorPage() {
   const handleGenerate = async () => {
     setGenerating(true);
     try {
-      await analysisService.generateBrief(projectId);
+      // Follow-up answers become requirements only when the AI check runs again.
+      const project = await projectService.get(projectId);
+      if (project.data.has_new_answers) await projectService.runWorkflow(projectId);
+      else await analysisService.generateBrief(projectId);
       addToast('New brief version created from the checked requirements.');
       load();
     } catch (err) {
       addToast(errorMessage(err, 'Could not generate the brief. Try again.'), 'error');
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const handleSend = async (brief) => {
+    try {
+      const { data } = await collaborationService.sendBrief(brief.id);
+      setSentToken(data.share_token);
+      addToast(`Version ${brief.version_number} was sent for approval.`);
+      load();
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not send the brief. Try again.'), 'error');
+    }
+  };
+
+  const handleDownload = async (brief) => {
+    try {
+      await collaborationService.downloadBrief(brief.id, `${brief.title} v${brief.version_number}`);
+    } catch {
+      addToast('Could not download the PDF. Try again.', 'error');
     }
   };
 
@@ -79,7 +106,7 @@ export default function BriefEditorPage() {
         </div>
         <div className="flex flex-wrap gap-2">
         <Button variant="accent" onClick={handleGenerate} disabled={generating}>
-          {generating ? 'Generating...' : 'Generate brief'}
+          {generating ? 'Generating, this can take a minute...' : 'Generate brief'}
         </Button>
         <Link
           to={`/projects/${projectId}/understanding`}
@@ -140,22 +167,36 @@ export default function BriefEditorPage() {
             </form>
           </Card>
 
+          {sentToken && (
+            <Card title="Send this link to your client" subtitle="They can read, approve or ask for changes there.">
+              <ShareLink url={clientUrl(sentToken)} label="Client link" message="Your project brief is ready to approve:" />
+            </Card>
+          )}
+
           {briefs.length > 0 && (
-            <Card title="Saved Versions">
+            <Card title="Saved Versions" subtitle="A version is locked once your client can see it.">
               <div className="space-y-2">
-                {briefs.map((b) => (
+                {briefs.map((b, index) => (
                   <div
                     key={b.id}
-                    className="flex items-center justify-between rounded-lg bg-cream-50 px-4 py-2.5 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-cream-50 px-4 py-2.5 text-sm"
                   >
                     <span className="font-semibold text-navy-900">
                       v{b.version_number} — {b.title}
                     </span>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <span className="text-xs text-navy-700">
                         Score: {b.mutual_understanding_score}%
                       </span>
                       <StatusBadge value={b.status} />
+                      <Button variant="outline" onClick={() => handleDownload(b)}>
+                        <Download className="h-4 w-4" /> PDF
+                      </Button>
+                      {index === 0 && b.status === 'draft' && (
+                        <Button onClick={() => handleSend(b)}>
+                          <Send className="h-4 w-4" /> Send to client
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}

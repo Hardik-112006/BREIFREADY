@@ -7,7 +7,14 @@ import StatusBadge from '../components/ui/StatusBadge';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
 import { approvalService, briefService } from '../services/briefService';
+import { errorMessage } from '../services/analysisService';
 import { formatDate } from '../utils/formatters';
+
+const SOURCES = {
+  client_account: 'Decided by the client, signed in',
+  client_link: 'Decided through the private client link',
+  recorded_by_freelancer: 'Recorded by the freelancer',
+};
 
 export default function ApprovalHistoryPage() {
   const { projectId } = useParams();
@@ -50,10 +57,15 @@ export default function ApprovalHistoryPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.brief_version_id) return;
-    await approvalService.createApproval(projectId, {
-      ...form,
-      brief_version_id: Number(form.brief_version_id),
-    });
+    try {
+      await approvalService.createApproval(projectId, {
+        ...form,
+        brief_version_id: Number(form.brief_version_id),
+      });
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not record the decision. Try again.'), 'error');
+      return;
+    }
     addToast('Approval decision recorded.');
     setForm((prev) => ({ ...prev, approver_name: '', comments: '' }));
     load();
@@ -70,7 +82,8 @@ export default function ApprovalHistoryPage() {
       {!loading && error && <ErrorState message={error} onRetry={load} />}
       {!loading && !error && (
         <div className="space-y-6">
-          <Card title="Record Approval Decision">
+          <Card title="Record a decision made elsewhere"
+            subtitle="Use this for a call or email. Clients normally decide on their own page.">
             <form onSubmit={handleSubmit} className="space-y-3">
               <div className="grid md:grid-cols-4 gap-3">
                 <select
@@ -141,7 +154,7 @@ export default function ApprovalHistoryPage() {
                       {rec.comments && (
                         <p className="text-xs text-navy-700/80 mt-0.5">{rec.comments}</p>
                       )}
-                      <p className="text-[11px] text-slate-400 mt-1">{formatDate(rec.created_at)}</p>
+                      <p className="text-[11px] text-slate-400 mt-1">{formatDate(rec.created_at)} · {SOURCES[rec.source] || SOURCES.recorded_by_freelancer}</p>
                     </div>
                     <StatusBadge value={rec.decision} />
                   </div>

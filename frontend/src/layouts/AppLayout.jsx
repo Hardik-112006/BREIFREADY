@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom';
 import {
+  CalendarRange,
   CheckSquare,
   FileText,
   Gauge,
   Handshake,
   HelpCircle,
   History,
+  Inbox,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -17,16 +19,60 @@ import {
   Settings,
   ShieldAlert,
   Sparkles,
+  Users,
   X,
   Zap,
 } from 'lucide-react';
+import ProjectFlowBar from '../components/ProjectFlowBar';
 import { BRAND } from '../assets/brand';
 import { useAuth } from '../context/AuthContext';
+
+// Every tool sits under the step it belongs to (see utils/flow.js).
+const PROJECT_NAV = [
+  {
+    title: 'Questions',
+    items: [
+      { page: 'discovery', label: 'Client Discovery', icon: MessagesSquare },
+      { page: 'request', label: 'Request Editor', icon: FileText },
+    ],
+  },
+  {
+    title: 'AI check',
+    items: [
+      { page: 'requirements', label: 'Requirement Analysis', icon: ListChecks },
+      { page: 'evidence', label: 'Evidence Viewer', icon: Quote },
+      { page: 'feasibility', label: 'RealityCheck', icon: Gauge },
+    ],
+  },
+  {
+    title: 'Follow-ups',
+    items: [
+      { page: 'questions', label: 'Question Manager', icon: HelpCircle },
+      { page: 'scenarios', label: 'ScenarioStress', icon: Zap },
+    ],
+  },
+  {
+    title: 'Brief and approval',
+    items: [
+      { page: 'brief', label: 'Brief Editor', icon: Sparkles },
+      { page: 'understanding', label: 'Mutual Understanding', icon: Handshake },
+      { page: 'approvals', label: 'Approval History', icon: History },
+    ],
+  },
+  {
+    title: 'Build',
+    items: [
+      { page: 'plan', label: 'Development Plan', icon: CalendarRange },
+      { page: 'scope', label: 'ScopeGuard', icon: ShieldAlert },
+    ],
+  },
+];
 
 export default function AppLayout({ children }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { projectId } = useParams();
+  const isClient = user?.role === 'client';
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleLogout = () => {
@@ -65,50 +111,41 @@ export default function AppLayout({ children }) {
 
       <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
         <NavLink to="/dashboard" className={navClass} onClick={() => setMobileOpen(false)}>
-          <LayoutDashboard className="h-4 w-4" /> Dashboard
+          <LayoutDashboard className="h-4 w-4" /> {isClient ? 'My Projects' : 'Dashboard'}
         </NavLink>
         <NavLink to="/projects/new" className={navClass} onClick={() => setMobileOpen(false)}>
           <PlusCircle className="h-4 w-4" /> Create Project
         </NavLink>
+        {!isClient && (
+          <>
+            <NavLink to="/received" className={navClass} onClick={() => setMobileOpen(false)}>
+              <Inbox className="h-4 w-4" /> Received Briefs
+            </NavLink>
+            <NavLink to="/clients" className={navClass} onClick={() => setMobileOpen(false)}>
+              <Users className="h-4 w-4" /> My Clients
+            </NavLink>
+          </>
+        )}
 
         {projectId && (
           <div className="pt-4 mt-4 border-t border-navy-800 space-y-1">
-            <p className="px-3 text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-2">
-              Project #{projectId}
-            </p>
-            <NavLink to={`/projects/${projectId}/discovery`} className={navClass} onClick={() => setMobileOpen(false)}>
-              <MessagesSquare className="h-4 w-4" /> Client Discovery
-            </NavLink>
-            <NavLink to={`/projects/${projectId}/request`} className={navClass} onClick={() => setMobileOpen(false)}>
-              <FileText className="h-4 w-4" /> Request Editor
-            </NavLink>
-            <NavLink to={`/projects/${projectId}/requirements`} className={navClass} onClick={() => setMobileOpen(false)}>
-              <ListChecks className="h-4 w-4" /> Requirement Analysis
-            </NavLink>
-            <NavLink to={`/projects/${projectId}/evidence`} className={navClass} onClick={() => setMobileOpen(false)}>
-              <Quote className="h-4 w-4" /> Evidence Viewer
-            </NavLink>
-            <NavLink to={`/projects/${projectId}/questions`} className={navClass} onClick={() => setMobileOpen(false)}>
-              <HelpCircle className="h-4 w-4" /> Question Manager
-            </NavLink>
-            <NavLink to={`/projects/${projectId}/scenarios`} className={navClass} onClick={() => setMobileOpen(false)}>
-              <Zap className="h-4 w-4" /> ScenarioStress
-            </NavLink>
-            <NavLink to={`/projects/${projectId}/feasibility`} className={navClass} onClick={() => setMobileOpen(false)}>
-              <Gauge className="h-4 w-4" /> RealityCheck
-            </NavLink>
-            <NavLink to={`/projects/${projectId}/brief`} className={navClass} onClick={() => setMobileOpen(false)}>
-              <Sparkles className="h-4 w-4" /> Brief Editor
-            </NavLink>
-            <NavLink to={`/projects/${projectId}/understanding`} className={navClass} onClick={() => setMobileOpen(false)}>
-              <Handshake className="h-4 w-4" /> Mutual Understanding
-            </NavLink>
-            <NavLink to={`/projects/${projectId}/scope`} className={navClass} onClick={() => setMobileOpen(false)}>
-              <ShieldAlert className="h-4 w-4" /> ScopeGuard
-            </NavLink>
-            <NavLink to={`/projects/${projectId}/approvals`} className={navClass} onClick={() => setMobileOpen(false)}>
-              <History className="h-4 w-4" /> Approval History
-            </NavLink>
+            {PROJECT_NAV.map((group, index) => (
+              <div key={group.title} className="pb-2">
+                <p className="px-3 py-1 text-xs text-slate-300 font-semibold">
+                  {index + 1}. {group.title}
+                </p>
+                {group.items.map(({ page, label, icon: Icon }) => (
+                  <NavLink
+                    key={page}
+                    to={`/projects/${projectId}/${page}`}
+                    className={navClass}
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    <Icon className="h-4 w-4" /> {label}
+                  </NavLink>
+                ))}
+              </div>
+            ))}
           </div>
         )}
       </nav>
@@ -179,7 +216,10 @@ export default function AppLayout({ children }) {
             </span>
           </div>
         </header>
-        <div className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto">{children}</div>
+        <div className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto">
+          {projectId && <ProjectFlowBar projectId={projectId} />}
+          {children}
+        </div>
       </main>
     </div>
   );

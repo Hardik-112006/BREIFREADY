@@ -56,6 +56,26 @@ Answers use the option keys `a` to `d`, plus `other` (needs `detail`) and `not_s
 
 AI endpoints return `source`: `gemini`, `rules`, or `mixed`. If Gemini fails, the reason is in `ai_error` or `ai_errors` and the rules take over.
 
-## 5. Record management
+## 5. Client and freelancer
+
+A project has two sides. The creator is one of them, and the other joins with a private link.
+
+| Method | Path | What it does |
+|---|---|---|
+| POST | `/api/projects/{id}/followups/send` | Freelancer puts follow-up questions and edge cases on the client page |
+| POST | `/api/brief/{id}/send` | Freelancer sends the newest draft for approval. The version is then locked |
+| GET | `/api/public/portal/{token}` | *Public.* Follow-ups, shared brief, steps and next action |
+| PUT | `/api/public/portal/{token}/followups/{question or scenario}/{id}` | *Public.* `{answer}` |
+| POST | `/api/public/portal/{token}/brief/{id}/decision` | *Public.* `{approver_name, decision, comments}` |
+| POST | `/api/public/portal/{token}/claim` | A client account adds the project. From then on only that account can answer or decide |
+| POST / DELETE | `/api/projects/{id}/freelancer-invite` | Client creates or turns off a single-use link |
+| GET, POST | `/api/invites/{token}`, `/api/invites/{token}/accept` | Preview, then join as the freelancer |
+| DELETE | `/api/projects/{id}/freelancer` | Client removes the freelancer, or the freelancer leaves |
+| GET | `/api/brief/{id}/pdf`, `/api/public/portal/{token}/brief/pdf` | Brief as a PDF |
+| GET / POST | `/api/projects/{id}/plan` | Freelancer reads or builds the development plan. 409 until the client approves |
+
+`GET /api/projects` returns `my_role`, `steps` and `next_step` for the dashboards. Approval records have a `source`: `client_account`, `client_link` or `recorded_by_freelancer`.
+
+## 6. Record management
 
 List, create and update, with `?project_id=`: `/api/requests`, `/api/requirements`, `/api/evidence`, `/api/questions`, `/api/scenarios`, `/api/feasibility`, `/api/scope/approved`, `/api/scope/changes`, `/api/briefs`, `/api/approvals`, `/api/approvals/client-responses`. Profile: `/api/users/me`.

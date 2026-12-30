@@ -1,15 +1,17 @@
 """Conditional discovery questionnaire. Mounted under both /api and /api/v1."""
 
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, get_owned_project
+from app.api.deps import get_current_user, get_optional_user, get_owned_project
 from app.core.exceptions import BriefReadyException
 from app.db.session import get_db
 from app.models.project import Project
+from app.models.user import User
 from app.schemas.discovery import AnswerIn
+from app.services import collaboration as collab
 from app.services.discovery import engine, facts, service
 
 router = APIRouter(tags=["Discovery"])
@@ -30,11 +32,11 @@ def get_discovery(project: Project = Depends(get_owned_project), db: Session = D
 @router.put("/projects/{project_id}/discovery/answers/{question_id}")
 def put_answer(
     question_id: str, payload: AnswerIn, project: Project = Depends(get_owned_project),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ) -> Dict[str, Any]:
     """Save or change an answer. Later questions are re-evaluated immediately."""
     session = service.get_session(db, project)
-    service.save_answer(db, session, question_id, payload.options, payload.detail, "freelancer")
+    service.save_answer(db, session, question_id, payload.options, payload.detail, collab.role_in(project, user))
     return service.build_state(session)
 
 
@@ -59,8 +61,12 @@ def get_final_set(project: Project = Depends(get_owned_project), db: Session = D
 
 
 @router.get("/projects/{project_id}/discovery/technical-notes")
-def get_technical_notes(project: Project = Depends(get_owned_project), db: Session = Depends(get_db)) -> Dict[str, Any]:
+def get_technical_notes(
+    project: Project = Depends(get_owned_project), db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> Dict[str, Any]:
     """Freelancer-only technical starting points. Never shown to the client."""
+    collab.require_role(project, user, collab.FREELANCER, "Technical notes are only for the freelancer.")
     answers = service.answers_of(service.get_session(db, project))
     derived = facts.derive_facts(answers)
     return {"facts": derived, "notes": facts.technical_notes(derived) if answers else []}
@@ -75,6 +81,8 @@ def share_discovery(project: Project = Depends(get_owned_project), db: Session =
 @router.delete("/projects/{project_id}/discovery/share", status_code=status.HTTP_204_NO_CONTENT)
 def unshare_discovery(project: Project = Depends(get_owned_project), db: Session = Depends(get_db)) -> None:
     """Disable the client link."""
+    if project.client_id:
+        raise BriefReadyException("The client's account uses this page, so it cannot be turned off.", 409)
     service.unshare(db, service.get_session(db, project))
 
 
@@ -90,10 +98,12 @@ def get_public_discovery(token: str, db: Session = Depends(get_db)) -> Dict[str,
 
 @router.put("/public/discovery/{token}/answers/{question_id}")
 def put_public_answer(
-    token: str, question_id: str, payload: AnswerIn, db: Session = Depends(get_db)
+    token: str, question_id: str, payload: AnswerIn, db: Session = Depends(get_db),
+    user: Optional[User] = Depends(get_optional_user),
 ) -> Dict[str, Any]:
     """Save an answer from the client."""
     session = service.get_shared_session(db, token)
+    collab.require_client_writer(session, user)
     if session.status == service.COMPLETED:
         raise BriefReadyException("These answers were already submitted.", 409)
     service.save_answer(db, session, question_id, payload.options, payload.detail, "client")
@@ -101,8 +111,11 @@ def put_public_answer(
 
 
 @router.post("/public/discovery/{token}/complete")
-def complete_public_discovery(token: str, db: Session = Depends(get_db)) -> Dict[str, Any]:
+def complete_public_discovery(
+    token: str, db: Session = Depends(get_db), user: Optional[User] = Depends(get_optional_user)
+) -> Dict[str, Any]:
     """The client submits the finished questionnaire."""
     session = service.get_shared_session(db, token)
+    collab.require_client_writer(session, user)
     service.complete(db, session)
     return {"project_title": session.project.title, **service.build_state(session, for_client=True)}

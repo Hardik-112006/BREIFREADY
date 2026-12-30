@@ -2,17 +2,17 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, Link2, Sparkles } from 'lucide-react';
 import Questionnaire from '../components/discovery/Questionnaire';
+import ShareLink from '../components/ShareLink';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
 import { analysisService, errorMessage, sourceMessage } from '../services/analysisService';
 import { discoveryService } from '../services/discoveryService';
+import { clientUrl } from '../utils/navigation';
 
 function ClientLink({ projectId, token, onChange }) {
   const { addToast } = useToast();
-  const url = token ? `${window.location.origin}/client/${token}` : '';
-
   const act = async (action, message) => {
     try {
       const res = await action();
@@ -23,38 +23,18 @@ function ClientLink({ projectId, token, onChange }) {
     }
   };
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      addToast('Link copied.');
-    } catch {
-      addToast('Copy failed. Select the link and copy it yourself.', 'error');
-    }
-  };
-
   return (
-    <Card title="Client link" subtitle="Your client can answer without an account.">
+    <Card title="Client link" subtitle="Your client answers and approves here, without an account.">
       {token ? (
         <div className="space-y-2">
-          <input
-            readOnly
-            value={url}
-            aria-label="Client link"
-            onFocus={(e) => e.target.select()}
-            className="w-full rounded-lg border border-slate-300 bg-cream-50 px-3 py-2 text-xs"
-          />
-          <div className="flex gap-2">
-            <Button variant="secondary" onClick={copy}>
-              Copy link
-            </Button>
+          <ShareLink url={clientUrl(token)} label="Client link" message="Please answer the questions for your project:" />
             <Button
               variant="outline"
               onClick={() => act(() => discoveryService.unshare(projectId), 'Client link turned off.')}
             >
               Turn off
             </Button>
-          </div>
-          <p className="text-xs text-navy-700">Anyone with this link can see and change the answers.</p>
+          <p className="text-xs text-navy-700">Anyone with this link can answer and approve, until your client adds the project to their own account.</p>
         </div>
       ) : (
         <Button

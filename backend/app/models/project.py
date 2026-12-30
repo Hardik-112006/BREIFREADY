@@ -1,8 +1,9 @@
 """Project and ProjectRequest ORM models."""
 
+from datetime import datetime
 from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import ForeignKey, Index, String, Text
+from sqlalchemy import DateTime, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -11,6 +12,7 @@ if TYPE_CHECKING:
     from app.models.brief import ApprovalRecord, BriefVersion, ClientResponse
     from app.models.discovery import DiscoverySession
     from app.models.feasibility import ApprovedScope, FeasibilityAssessment, ScopeChange
+    from app.models.plan import DevelopmentPlan
     from app.models.requirement import Evidence, Question, Requirement, Scenario
     from app.models.user import User
 
@@ -33,7 +35,30 @@ class Project(TimestampMixin, Base):
     summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(50), default="draft", index=True, nullable=False)
 
-    owner: Mapped["User"] = relationship("User", back_populates="projects")
+    # The two sides of the project. The owner is always one of them.
+    client_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL", name="fk_projects_client_id"), index=True, nullable=True
+    )
+    freelancer_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL", name="fk_projects_freelancer_id"), index=True, nullable=True
+    )
+    invite_token: Mapped[Optional[str]] = mapped_column(
+        String(64), unique=True, index=True, nullable=True
+    )  # single-use link that lets a freelancer accept a client's project
+    followups_sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )  # the client sees follow-up questions only after this is set
+
+    def is_workspace_member(self, user_id: int) -> bool:
+        """The creator and the freelancer use the workspace. A linked client uses the client page."""
+        return user_id in (self.owner_id, self.freelancer_id)
+
+    owner: Mapped["User"] = relationship("User", back_populates="projects", foreign_keys=[owner_id])
+    client: Mapped[Optional["User"]] = relationship("User", foreign_keys=[client_id])
+    freelancer: Mapped[Optional["User"]] = relationship("User", foreign_keys=[freelancer_id])
+    development_plan: Mapped[Optional["DevelopmentPlan"]] = relationship(
+        "DevelopmentPlan", back_populates="project", cascade="all, delete-orphan", uselist=False
+    )
     requests: Mapped[List["ProjectRequest"]] = relationship(
         "ProjectRequest", back_populates="project", cascade="all, delete-orphan"
     )

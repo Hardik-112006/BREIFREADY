@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { Check, Pencil } from 'lucide-react';
 import { errorMessage } from '../../services/analysisService';
 import { ErrorState, LoadingState } from '../ui/States';
 import QuestionCard from './QuestionCard';
@@ -28,6 +28,47 @@ function Progress({ progress }) {
       >
         <div className="h-full bg-teal-500 transition-all" style={{ width: `${progress.percent}%` }} />
       </div>
+    </div>
+  );
+}
+
+/** The question sets as sections: finished, current, coming up, or not needed for this project. */
+function Sections({ sections }) {
+  const needed = sections.filter((s) => s.needed);
+  const position = needed.findIndex((s) => s.current);
+  const skipped = sections.filter((s) => !s.needed);
+  return (
+    <div className="mb-5">
+      {position >= 0 && (
+        <p className="text-base font-bold text-navy-900 mb-2">
+          Section {position + 1} of {needed.length}: {needed[position].title}
+        </p>
+      )}
+      <ol aria-label="Question sections" className="flex flex-wrap gap-1.5">
+        {needed.map((s) => {
+          const done = s.answered > 0 && s.remaining === 0;
+          return (
+            <li
+              key={s.id}
+              aria-current={s.current ? 'step' : undefined}
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
+                s.current
+                  ? 'bg-navy-900 text-white'
+                  : done
+                    ? 'bg-teal-500/15 text-teal-800'
+                    : 'bg-slate-100 text-navy-700'
+              }`}
+            >
+              {done && <Check className="h-3.5 w-3.5" aria-label="Done" />}
+              {s.title}
+              {s.answered > 0 && !done && ` (${s.answered} answered)`}
+            </li>
+          );
+        })}
+      </ol>
+      {skipped.length > 0 && (
+        <p className="mt-2 text-xs text-navy-700">Not needed for this project: {skipped.map((s) => s.title).join(', ')}</p>
+      )}
     </div>
   );
 }
@@ -128,6 +169,7 @@ export default function Questionnaire({ api, onState, readOnlyWhenComplete = fal
   return (
     <div>
       <Progress progress={state.progress} />
+      {state.sections && <Sections sections={state.sections} />}
       {question && !locked && (
         <QuestionCard
           key={question.id}

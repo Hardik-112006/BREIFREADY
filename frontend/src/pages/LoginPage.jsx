@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import FormField from '../components/ui/FormField';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { nextPath } from '../utils/navigation';
 import { validateEmail, validateRequired } from '../utils/validators';
 
 export default function LoginPage() {
   const { login } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
@@ -30,7 +32,7 @@ export default function LoginPage() {
     try {
       await login(form);
       addToast('Welcome back to BriefReady.');
-      navigate('/dashboard');
+      navigate(nextPath(params));
     } catch (err) {
       setServerError(err.response?.data?.detail || 'Unable to sign in. Check your credentials.');
     } finally {
@@ -87,7 +89,7 @@ export default function LoginPage() {
 
         <p className="mt-6 text-center text-xs text-navy-700/70">
           New to BriefReady?{' '}
-          <Link to="/register" className="font-semibold text-teal-600 hover:underline">
+          <Link to={{ pathname: "/register", search: params.toString() }} className="font-semibold text-teal-600 hover:underline">
             Create an account
           </Link>
         </p>

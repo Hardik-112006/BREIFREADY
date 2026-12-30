@@ -18,7 +18,10 @@ apiClient.interceptors.request.use((config) => {
 });
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.config?.method !== 'get') window.dispatchEvent(new Event('briefready:changed'));
+    return response;
+  },
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('briefready_token');
