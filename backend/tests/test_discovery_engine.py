@@ -6,6 +6,7 @@ import pytest
 
 from app.services.discovery import engine
 from app.services.discovery.engine import Answer, AnswerError, validate_answer, walk
+from app.services.discovery.route import CLOSING, QUESTION_LIMIT, ROUTE
 from app.services.discovery.facts import derive_facts, find_conflicts, technical_notes
 
 INDEX = engine.question_index()
@@ -31,11 +32,8 @@ def answer_all(choices: dict, default: str = "a") -> dict:
     return answers
 
 
-PORTFOLIO = {
-    "S02Q01": "a", "S02Q03": "a", "S03Q01": "a", "S03Q04": "a", "S03Q06": "d", "S03Q07": "d",
-    "S04Q01": "a", "S04Q03": "b", "S04Q07": "a", "S08Q00": "b", "S09Q00": "b", "S11Q03": "d", "S12Q03": "d",
-}
-SHOP = {"S04Q01": "c", "S02Q01": "d", "S05Q01": "a", "S06Q00": "b"}
+PORTFOLIO = {"S01Q01": "c", "S04Q01": "a", "S11Q03": "d", "S12Q03": "d"}
+SHOP = {"S01Q01": "a", "S05Q01": "a"}
 
 
 def test_bank_has_the_120_questions_plus_screening_questions() -> None:
@@ -55,56 +53,58 @@ def test_conditions_only_use_earlier_questions_and_real_options() -> None:
                     assert set(keys) <= allowed
 
 
-def test_answers_narrow_the_path() -> None:
-    portfolio, shop = answer_all(PORTFOLIO), answer_all(SHOP)
-    asked = {qid[:3] for qid in portfolio}
-    assert not any(q.startswith("S05") for q in portfolio)
-    assert [q for q in portfolio if q[:3] in ("S06", "S08", "S09")] == ["S08Q00", "S09Q00"]
-    assert not {"S02Q04", "S02Q05", "S02Q09"} & set(portfolio)
-    assert "S05" not in asked and len(portfolio) < 70 < len(shop) < 123
-    assert "S05Q03" in shop and "S06Q01" not in shop
+def test_first_option_decides_the_next_question() -> None:
+    following = {key: walk({"S01Q01": Answer((key,), "x")}).next_id for key in "abcd"}
+    assert following == {"a": "S05Q01", "b": "S06Q00", "c": "S04Q01", "d": "S01Q02"}
 
 
-def test_booking_answer_opens_booking_set_without_screening() -> None:
-    path = answer_all({"S03Q01": "c", "S04Q01": "d"})
-    assert "S06Q01" in path and "S06Q00" not in path
+def test_each_kind_of_project_gets_its_own_questions() -> None:
+    portfolio, shop, salon = answer_all(PORTFOLIO), answer_all(SHOP), answer_all({"S01Q01": "b"})
+    assert {"S07Q02", "S12Q01"} <= set(portfolio) and not {"S05Q01", "S06Q00", "S02Q03"} & set(portfolio)
+    assert {"S05Q02", "S05Q09", "S05Q07"} <= set(shop) and "S06Q00" not in shop
+    assert {"S06Q01", "S06Q03", "S05Q01"} <= set(salon) and not {"S05Q02", "S05Q09"} & set(salon)
+    assert "S06Q05" in answer_all({"S01Q01": "b", "S06Q01": "b"})  # a class has places, a person has times
 
 
 def test_not_sure_does_not_open_conditional_branches() -> None:
     path = answer_all({**SHOP, "S05Q01": "not_sure"})
-    assert "S05Q02" not in path and "S05Q09" in path
+    assert not {"S05Q02", "S05Q03", "S05Q07"} & set(path) and "S04Q01" in path
 
 
 def test_changing_an_early_answer_ignores_stale_answers() -> None:
     answers = answer_all(SHOP)
-    assert "S05Q03" in walk(answers).active
+    before = walk(answers).active
     answers["S05Q01"] = Answer(("d",))
     path = walk(answers)
-    assert "S05Q03" in path.skipped and "S05Q03" not in path.active
-    assert "S05Q03" not in [i["question_id"] for i in engine.final_set(answers)]
+    assert path.active == ["S01Q01", "S05Q01"] and path.next_id == "S04Q01"
+    assert "S05Q02" not in [i["question_id"] for i in engine.final_set(answers)]
+    answers["S05Q01"] = Answer(("a",))
+    assert walk(answers).active == before  # nothing was lost
 
 
-def test_random_walks_always_finish_and_partition_the_bank() -> None:
+def test_every_path_is_ten_questions_and_ends_with_budget_and_deadline() -> None:
     rng = random.Random(7)
     seen: set = set()
-    for _ in range(150):
+    for _ in range(1500):
         answers: dict = {}
-        ruled_out = 0
         while (qid := walk(answers).next_id) is not None:
             question = INDEX[qid]
             keys = [o["key"] for o in question["options"]]
             keys += [] if question["gate"] else ["other"]
             keys += ["not_sure"] if question["allow_not_sure"] else []
             answers[qid] = Answer((rng.choice(keys),), "x")
-            path = walk(answers)
-            assert len(path.active) + len(path.pending) + len(path.skipped) == 123
-            assert len(path.skipped) >= ruled_out  # answering only ever narrows
-            ruled_out = len(path.skipped)
-        assert walk(answers).is_complete
+        assert len(answers) == QUESTION_LIMIT == 10
+        assert list(answers)[-2:] == CLOSING
+        assert len(engine.final_set(answers)) == 10
         seen |= set(answers)
-        final = engine.final_set(answers)
-        assert len(final) == len(answers)
-    assert seen == set(INDEX)  # every question is reachable
+    assert seen == {qid for qid, _ in ROUTE} | set(CLOSING)  # no rule is dead
+
+
+def test_route_only_uses_real_questions_and_options() -> None:
+    for qid, condition in ROUTE:
+        assert qid in INDEX
+        for ref, keys in _refs(condition):
+            assert set(keys) <= {o["key"] for o in INDEX[ref]["options"]} | {"other", "not_sure"}
 
 
 @pytest.mark.parametrize(
@@ -138,7 +138,9 @@ def test_facts_conflicts_and_notes() -> None:
     assert facts["payment_required"] and not facts["booking_required"]
     assert facts["client_budget"] == 50000.0
     assert "Payments" in {n["area"] for n in technical_notes(facts)}
-    conflicted = answer_all({**PORTFOLIO, "S02Q03": "b"})
-    assert "account is required" in find_conflicts(conflicted)[0]["message"]
+    conflicted = answer_all({"S05Q01": "d", "S04Q01": "c"})
+    assert "no payment is part" in find_conflicts(conflicted)[0]["message"]
+    portal = derive_facts(answer_all({"S01Q01": "d", "S04Q01": "d", "S06Q00": "b", "S02Q01": "c"}))
+    assert portal["accounts_required"] and portal["stores_records"]
     brochure = technical_notes(derive_facts(answer_all(PORTFOLIO)))
     assert next(n for n in brochure if n["area"] == "Backend and database")["suggestion"] == "None"

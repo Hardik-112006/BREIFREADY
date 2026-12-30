@@ -1,9 +1,10 @@
 """Branching engine for the client discovery questionnaire.
 
 The question bank (``app/data/question_bank.json``) is data only. Every question may carry an
-``ask_if`` condition and every set an ``entry_if`` condition. The path is a pure function of the
-answers, so changing an early answer immediately re-opens or rules out later questions, and answers
-that are no longer on the path are ignored (but not lost).
+``ask_if`` condition and every set an ``entry_if`` condition. ``route.py`` decides which of the
+questions that still fit comes next, up to ``QUESTION_LIMIT``. The path is a pure function of the
+answers, so changing an early answer immediately changes the later questions, and answers that are no
+longer on the path are ignored (but not lost).
 
 Conditions: ``{"q": id, "in": [keys]}``, ``{"q": id, "not_in": [keys]}``, ``{"all": [...]}``,
 ``{"any": [...]}``, ``{"not": {...}}``. They only refer to earlier questions. A question that was
@@ -16,6 +17,8 @@ from functools import lru_cache
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from app.services.discovery.route import CLOSING, QUESTION_LIMIT, ROUTE
 
 BANK_PATH = Path(__file__).resolve().parents[2] / "data" / "question_bank.json"
 OTHER = "other"
@@ -40,13 +43,11 @@ class Path_:
     """Result of walking the bank with a set of answers."""
 
     active: List[str] = field(default_factory=list)  # answered and on the path, in order
-    pending: List[str] = field(default_factory=list)  # not answered; may still be asked
-    skipped: List[str] = field(default_factory=list)  # ruled out by earlier answers
     next_id: Optional[str] = None
 
     @property
     def is_complete(self) -> bool:
-        return not self.pending
+        return self.next_id is None
 
 
 @lru_cache()
@@ -91,27 +92,32 @@ def evaluate(cond: Optional[dict], states: Dict[str, Any]) -> Optional[bool]:
     return not (selected & set(cond["not_in"]))
 
 
+def _next_question(states: Dict[str, Any]) -> str:
+    """The most useful question for the answers so far."""
+    index = question_index()
+    places_left = QUESTION_LIMIT - len(states)
+    if places_left > len(CLOSING):
+        for qid, condition in ROUTE:
+            if (
+                qid not in states
+                and evaluate(condition, states)
+                and evaluate(index[qid]["ask_if"], states) is not False
+            ):
+                return qid
+    return next(qid for qid in CLOSING if qid not in states)
+
+
 def walk(answers: Dict[str, Answer]) -> Path_:
-    """Compute which questions are answered, still possible, and ruled out."""
+    """Follow the route from the first question to the first one without an answer."""
     path = Path_()
     states: Dict[str, Any] = {}
-    for qset in load_bank()["sets"]:
-        for question in qset["questions"]:
-            conds = [question["ask_if"]]
-            if not question["gate"]:  # the screening question itself decides set entry
-                conds.append(qset["entry_if"])
-            verdict = evaluate({"all": [c for c in conds if c is not None]}, states)
-            qid = question["id"]
-            if verdict is False:
-                states[qid] = None
-                path.skipped.append(qid)
-            elif verdict and qid in answers:
-                states[qid] = set(answers[qid].options)
-                path.active.append(qid)
-            else:
-                path.pending.append(qid)
-                if verdict and path.next_id is None:
-                    path.next_id = qid
+    while len(states) < QUESTION_LIMIT:
+        qid = _next_question(states)
+        if qid not in answers:
+            path.next_id = qid
+            break
+        states[qid] = set(answers[qid].options)
+        path.active.append(qid)
     return path
 
 

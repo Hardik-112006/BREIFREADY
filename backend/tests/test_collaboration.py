@@ -171,17 +171,6 @@ def test_client_builds_a_brief_and_shares_it_with_a_freelancer(client: TestClien
     assert client.get(f"{V1}/projects/{pid}/briefs", headers=freelancer).status_code == 403
 
 
-def test_questions_are_grouped_in_sections(client: TestClient, freelancer) -> None:
-    pid = client.post(f"{V1}/projects", json={"title": "Shop", "client_name": "Asha"}, headers=freelancer).json()["id"]
-    base = f"{V1}/projects/{pid}/discovery"
-    sections = client.get(base, headers=freelancer).json()["sections"]
-    assert len(sections) == 12 and [s["id"] for s in sections if s["current"]] == ["S01"]
-    state = fill(client, base, SHOP, freelancer)
-    by_id = {s["id"]: s for s in state["sections"]}
-    assert by_id["S05"]["needed"] and not by_id["S06"]["needed"] and not any(s["current"] for s in state["sections"])
-    assert sum(s["answered"] for s in state["sections"]) == state["progress"]["answered"]
-
-
 def test_brief_pdf_handles_hindi_and_rupees(client: TestClient, freelancer) -> None:
     pid, _ = analysed_project(client, freelancer)
     text = "# दुकान\n\n## Budget\n- **Budget:** ₹1,50,000 से कम\n  > \"हमें ऑनलाइन ऑर्डर चाहिए\" 😀\n" + "- Long line of scope text. " * 200

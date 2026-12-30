@@ -33,8 +33,8 @@ Freelancers, independent developers, and software agencies routinely lose time a
 
 ## 5. How It Works
 
-1. The client or freelancer answers a questionnaire. Each answer decides which of the 120 questions still apply, so a portfolio site never sees payment or booking questions.
-2. When nothing is left to ask, the narrowed set of questions and answers is locked and sent to Gemini.
+1. The client or freelancer answers a questionnaire. It asks 10 multiple-choice questions, one at a time. Each answer decides the next question, so a portfolio site never sees payment or booking questions. The last two are always budget and deadline.
+2. After the tenth answer, the questions and answers are locked and sent to Gemini.
 3. Code checks what the AI returns. A requirement is **Confirmed** only if its quote appears word for word in the client's answers or messages.
 4. The client answers follow-ups and edge cases, then approves the brief on their own page. Approval locks the scope.
 5. The freelancer gets a development plan built from the approved scope.
@@ -44,6 +44,7 @@ Client and freelancer see the same five steps: **Questions → AI check → Foll
 | Part | Location |
 |---|---|
 | Question bank and branch conditions (data only) | `backend/app/data/question_bank.json` |
+| Order of the questions and the limit of 10 | `backend/app/services/discovery/route.py` |
 | Branching engine | `backend/app/services/discovery/engine.py` |
 | Facts, conflicts and technical notes | `backend/app/services/discovery/facts.py` |
 | Agents (requirement, validation, questions, scenarios, reality check, scope guard, orchestrator) | `backend/agents/` |
@@ -52,7 +53,7 @@ Client and freelancer see the same five steps: **Questions → AI check → Foll
 | PDF and development plan | `backend/app/services/pdf.py`, `backend/app/services/plan.py`, `backend/agents/planner.py` |
 | Gemini client | `backend/app/services/gemini_service.py` |
 
-**Branching choices that go beyond the PDF.** Sets 6, 8 and 9 have a one-line screening question when earlier answers do not settle whether they apply. Account questions are skipped when only public visitors use the product and no account is needed. The "last slot" question is skipped when there is no capacity limit. Questions about data loss, input errors, restricted actions and audit history are skipped for information-only sites that store nothing.
+**The bank is larger than the path.** The bank holds 120 questions. `route.py` picks the 10 that fit best; the rest are not asked. The AI check asks about gaps as follow-up questions.
 
 **Estimates are advisory.** RealityCheck uses the effort table in `backend/agents/reality_check.py`. The hours are starting points, so adjust them to your own projects.
 

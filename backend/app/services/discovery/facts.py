@@ -61,13 +61,13 @@ def derive_facts(answers: Dict[str, Answer]) -> Dict[str, Any]:
     deadline = answers["S11Q03"].detail if has("S11Q03", "a", "b", "c") else None
     return {
         "info_only": has("S04Q01", "a"),
-        "accounts_required": has("S02Q03", "b", "c") or has("S02Q04", "a", "b", "c"),
+        "accounts_required": has("S02Q03", "b", "c") or "S02Q02" in sel,
         "multiple_roles": has("S02Q02", "d") or has("S02Q01", "d"),
         "payment_required": has("S05Q01", "a", "b"),
         "refunds": has("S05Q07", "a", "b", "c"),
         "stock_tracking": has("S05Q09", "a"),
         "booking_required": "S06Q01" in sel,
-        "stores_records": has("S08Q01", "a", "b", "c", "other"),
+        "stores_records": has("S04Q01", "b", "c", "d") or has("S05Q01", "a", "b") or "S06Q01" in sel,
         "file_uploads": has("S08Q08", "b", "c", "d", "other"),
         "large_media": has("S08Q08", "d"),
         "messages": has("S09Q01", "a", "b", "c", "other"),

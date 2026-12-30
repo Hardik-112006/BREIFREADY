@@ -41,6 +41,15 @@ export default function QuestionCard({ question, onSubmit, saving, onCancel, err
     if (canSubmit) onSubmit({ options: selected, detail: detail.trim() || null });
   };
 
+  // Tapping a plain option moves on at once. Keyboard clicks have detail 0: arrow keys only move the choice.
+  const pick = (e, option) => {
+    const needsMore = option.key === 'other' || question.detail?.options.includes(option.key);
+    if (e.detail === 0 || question.multi || onCancel || needsMore || saving) return;
+    e.preventDefault();
+    setSelected([option.key]);
+    onSubmit({ options: [option.key], detail: null });
+  };
+
   const inputProps = {
     id: `detail-${question.id}`,
     value: detail,
@@ -70,6 +79,7 @@ export default function QuestionCard({ question, onSubmit, saving, onCancel, err
           return (
             <label
               key={option.key}
+              onClick={(e) => pick(e, option)}
               className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm cursor-pointer transition focus-within:ring-2 focus-within:ring-teal-500 ${
                 checked
                   ? 'border-teal-500 bg-teal-500/10 font-semibold text-navy-900'
@@ -120,7 +130,7 @@ export default function QuestionCard({ question, onSubmit, saving, onCancel, err
 
       <div className="mt-5 flex gap-2">
         <Button type="submit" disabled={!canSubmit}>
-          {saving ? 'Saving...' : 'Save answer'}
+          {saving ? 'Saving...' : onCancel ? 'Save answer' : 'Next'}
         </Button>
         {onCancel && (
           <Button variant="outline" onClick={onCancel}>

@@ -88,7 +88,7 @@ export default function DiscoveryPage() {
     <AppLayout>
       <h1 className="text-2xl font-extrabold text-navy-900">Client discovery</h1>
       <p className="text-sm text-navy-700 mb-6">
-        Each answer decides what is asked next. Only the questions that fit this project go to the AI.
+        Ten questions, one at a time. Each answer decides what is asked next.
       </p>
 
       <div className="grid lg:grid-cols-3 gap-6 items-start">
@@ -102,8 +102,7 @@ export default function DiscoveryPage() {
             renderDone={({ state: s, complete, busy, error }) => (
               <Card title="All questions are answered">
                 <p className="text-sm text-navy-800 mb-4">
-                  {s.progress.answered} questions applied to this project and {s.progress.ruled_out} did
-                  not. Review the answers below, then send them for analysis.
+                  Review the {s.progress.answered} answers below, then send them for analysis.
                 </p>
                 {error && (
                   <p role="alert" className="mb-3 text-sm font-medium text-rose-700">

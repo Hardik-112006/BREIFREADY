@@ -37,7 +37,7 @@ const state = (over = {}) => ({
   is_complete: false,
   next_question: question(),
   answered: [],
-  progress: { total: 123, answered: 0, possible_remaining: 123, ruled_out: 0, percent: 0 },
+  progress: { total: 10, answered: 0, percent: 0 },
   open_items: [],
   conflicts: [],
   share_token: null,
@@ -49,7 +49,7 @@ const done = {
   is_complete: true,
   next_question: null,
   answered: [{ ...question(), answer: { options: ['a'], detail: null }, answer_text: 'Products', open_reason: null }],
-  progress: { total: 123, answered: 60, possible_remaining: 0, ruled_out: 63, percent: 100 },
+  progress: { total: 10, answered: 10, percent: 100 },
 };
 
 function renderAt(path) {
@@ -77,7 +77,7 @@ describe('QuestionCard', () => {
   it('needs a description for Other and submits the chosen option', () => {
     const onSubmit = vi.fn();
     render(<QuestionCard question={question()} onSubmit={onSubmit} />);
-    const save = screen.getByRole('button', { name: 'Save answer' });
+    const save = screen.getByRole('button', { name: 'Next' });
     expect(save).toBeDisabled();
     fireEvent.click(screen.getByLabelText('Other'));
     expect(save).toBeDisabled();
@@ -94,8 +94,21 @@ describe('QuestionCard', () => {
     fireEvent.click(screen.getByLabelText('Not sure'));
     expect(screen.getByLabelText('Products')).not.toBeChecked();
     fireEvent.click(screen.getByLabelText('Services'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save answer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(onSubmit).toHaveBeenCalledWith({ options: ['b'], detail: null });
+  });
+
+  it('moves on at once when a plain option is tapped, but waits when details are needed', () => {
+    const onSubmit = vi.fn();
+    const q = question({ detail: { type: 'text', prompt: 'Which ones?', options: ['b'] } });
+    render(<QuestionCard question={q} onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByLabelText('Services'), { detail: 1 });
+    fireEvent.click(screen.getByLabelText('Other'), { detail: 1 });
+    fireEvent.click(screen.getByLabelText('Products'), { detail: 0 }); // keyboard
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Products'), { detail: 1 });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith({ options: ['a'], detail: null });
   });
 
   it('asks for a date or amount only for the options that need it', () => {
@@ -109,40 +122,24 @@ describe('QuestionCard', () => {
 });
 
 describe('DiscoveryPage', () => {
-  it('saves an answer, shows the next question and the narrowed count', async () => {
+  it('saves an answer, shows the next question and the count', async () => {
     apiClient.get.mockResolvedValue({ data: state() });
     apiClient.put.mockResolvedValue({
       data: state({
         next_question: question({ id: 'S01Q02', text: 'What is the main problem?' }),
-        progress: { total: 123, answered: 1, possible_remaining: 100, ruled_out: 22, percent: 1 },
+        progress: { total: 10, answered: 1, percent: 10 },
       }),
     });
     renderAt('/projects/7/discovery');
     fireEvent.click(await screen.findByLabelText('Products'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save answer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByRole('heading', { name: 'What is the main problem?' })).toBeInTheDocument();
     expect(apiClient.put).toHaveBeenCalledWith('/projects/7/discovery/answers/S01Q01', {
       options: ['a'],
       detail: null,
     });
-    expect(screen.getByText('22')).toBeInTheDocument();
+    expect(screen.getByText('Question 2 of 10')).toBeInTheDocument();
     expect(screen.getByLabelText('Products')).not.toBeChecked();
-  });
-
-  it('groups the questions into sections', async () => {
-    const section = (id, title, over) => ({ id, title, answered: 0, remaining: 0, current: false, needed: true, ...over });
-    apiClient.get.mockResolvedValue({
-      data: state({
-        sections: [
-          section('S01', 'Business', { answered: 9 }),
-          section('S05', 'Payments', { remaining: 4, current: true }),
-          section('S06', 'Bookings', { needed: false }),
-        ],
-      }),
-    });
-    renderAt('/projects/7/discovery');
-    expect(await screen.findByText('Section 2 of 2: Payments')).toBeInTheDocument();
-    expect(screen.getByText('Not needed for this project: Bookings')).toBeInTheDocument();
   });
 
   it('completes the set and sends it for analysis', async () => {
@@ -167,7 +164,7 @@ describe('DiscoveryPage', () => {
     apiClient.put.mockRejectedValue({ response: { data: { detail: 'Enter the amount as a number.' } } });
     renderAt('/projects/7/discovery');
     fireEvent.click(await screen.findByLabelText('Products'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save answer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Enter the amount as a number.');
     expect(screen.getByLabelText('Products')).toBeChecked();
   });

@@ -75,16 +75,16 @@ def test_questionnaire_to_approved_brief(client: TestClient, auth_headers, pid) 
     assert client.post(f"{V1}/requirements/analyze", json={"project_id": pid}, headers=auth_headers).status_code == 409
 
     first = client.put(f"{base}/answers/S01Q01", json={"options": ["a"], "detail": "Cakes"}, headers=auth_headers).json()
-    assert first["next_question"]["id"] == "S01Q02"
+    assert first["next_question"]["id"] == "S05Q01"
     assert first["next_question"]["guidance"]
     # not finished: neither completing nor analysing is allowed, nor jumping ahead
     assert client.post(f"{base}/complete", headers=auth_headers).status_code == 409
     assert client.post(f"{V1}/requirements/analyze", json={"project_id": pid}, headers=auth_headers).status_code == 409
-    assert client.put(f"{base}/answers/S05Q01", json={"options": ["a"]}, headers=auth_headers).status_code == 409
+    assert client.put(f"{base}/answers/S11Q01", json={"options": ["a"]}, headers=auth_headers).status_code == 409
     assert client.put(f"{base}/answers/S77Q01", json={"options": ["a"]}, headers=auth_headers).status_code == 404
 
     state = fill(client, base, SHOP, auth_headers)
-    assert state["is_complete"] and state["progress"]["ruled_out"] > 10
+    assert state["is_complete"] and state["progress"] == {"total": 10, "answered": 10, "percent": 100}
     assert client.post(f"{base}/complete", headers=auth_headers).json()["status"] == "completed"
 
     fake = FakeGemini()
@@ -127,7 +127,7 @@ def test_questionnaire_to_approved_brief(client: TestClient, auth_headers, pid) 
 
 def test_rules_are_used_and_reported_when_gemini_fails(client: TestClient, auth_headers, pid) -> None:
     base = f"{V1}/projects/{pid}/discovery"
-    fill(client, base, {**SHOP, "S12Q05": "d", "S10Q01": "not_sure"}, auth_headers)
+    fill(client, base, {**SHOP, "S05Q09": "d", "S09Q01": "not_sure"}, auth_headers)
     client.post(f"{base}/complete", headers=auth_headers)
     use_gemini(FakeGemini(fail=True))
     run = client.post(f"/api/workflow/run?project_id={pid}", headers=auth_headers).json()
@@ -135,14 +135,14 @@ def test_rules_are_used_and_reported_when_gemini_fails(client: TestClient, auth_
     assert "429" in run["summary"]["ai_errors"]["RequirementAgent"]
     assert run["brief_id"]
     reqs = client.get(f"/api/requirements?project_id={pid}", headers=auth_headers).json()
-    assert next(r for r in reqs if r["title"] == "Peak pattern")["category"] == "missing"
+    assert next(r for r in reqs if r["title"] == "Automated messages")["category"] == "missing"
     questions = [q["question_text"] for q in client.get(f"/api/questions?project_id={pid}", headers=auth_headers).json()]
-    assert "Who should own the domain, hosting and third-party service accounts?" in questions
+    assert "Should the product send messages to users after an action?" in questions
     brief = client.get(f"/api/brief/{run['brief_id']}", headers=auth_headers).json()["content_markdown"]
     confirmed = brief.split("## Confirmed requirements")[1].split("\n## ")[0]
     assert "Payment methods: UPI / QR / UPI Intent** (S05Q03)" in confirmed
-    assert "No uploads" not in confirmed and "Later-phase" not in confirmed
-    assert "No uploads" in brief.split("## Not needed")[1].split("\n## ")[0]
+    assert "No staff-side order management" not in confirmed
+    assert "No staff-side order management" in brief.split("## Not needed")[1].split("\n## ")[0]
     # every confirmed requirement passes the independent evidence check
     check = client.post("/api/requirements/validate", json={"project_id": pid}, headers=auth_headers).json()
     assert check["issues"] == []
