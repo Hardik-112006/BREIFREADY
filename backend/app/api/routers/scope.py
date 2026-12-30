@@ -17,6 +17,7 @@ from app.schemas.scope import (
     ScopeChangeRead,
     ScopeChangeUpdate,
 )
+from app.services.collaboration import update_change
 
 router = APIRouter(prefix="/projects/{project_id}/scope", tags=["ScopeGuard"])
 
@@ -72,7 +73,7 @@ def create_scope_change(
     db: Session = Depends(get_db),
 ) -> ScopeChangeRead:
     """Log a new scope change request."""
-    item = ScopeChange(project_id=project.id, **payload.model_dump())
+    item = ScopeChange(project_id=project.id, **{**payload.model_dump(), "status": "pending"})
     db.add(item)
     db.commit()
     db.refresh(item)
@@ -94,8 +95,5 @@ def update_scope_change(
     )
     if item is None:
         raise ResourceNotFoundError("ScopeChange", change_id)
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(item, field, value)
-    db.commit()
-    db.refresh(item)
+    update_change(db, project, item, payload.model_dump(exclude_unset=True))
     return ScopeChangeRead.model_validate(item)

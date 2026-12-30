@@ -13,7 +13,7 @@ from app.models.brief import BriefVersion
 from app.models.discovery import DiscoverySession
 from app.models.project import Project
 from app.models.user import User
-from app.schemas.portal import ClientDecisionIn, FollowupAnswerIn
+from app.schemas.portal import ChangeDecisionIn, ChangeRequestIn, ClientDecisionIn, FollowupAnswerIn
 from app.services import collaboration as collab
 from app.services import plan as plans
 from app.services.discovery import service as discovery
@@ -67,6 +67,28 @@ def decide_brief(
     """The client approves, asks for changes or rejects."""
     collab.require_client_writer(session, user)
     collab.decide_from_link(db, session, user, brief_id, payload.model_dump())
+    return collab.portal_state(session, user)
+
+
+@router.post("/public/portal/{token}/changes", status_code=status.HTTP_201_CREATED)
+def request_change(
+    payload: ChangeRequestIn, session: DiscoverySession = Depends(shared_session),
+    db: Session = Depends(get_db), user: Optional[User] = Depends(get_optional_user),
+) -> Dict[str, Any]:
+    """The client asks for a change after the brief was approved."""
+    collab.require_client_writer(session, user)
+    collab.request_change(db, session, user, payload.description)
+    return collab.portal_state(session, user)
+
+
+@router.post("/public/portal/{token}/changes/{change_id}/decision")
+def decide_change(
+    change_id: int, payload: ChangeDecisionIn, session: DiscoverySession = Depends(shared_session),
+    db: Session = Depends(get_db), user: Optional[User] = Depends(get_optional_user),
+) -> Dict[str, Any]:
+    """The client accepts or declines the freelancer's estimate for a change."""
+    collab.require_client_writer(session, user)
+    collab.decide_change(db, session, user, change_id, payload.model_dump())
     return collab.portal_state(session, user)
 
 

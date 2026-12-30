@@ -8,6 +8,7 @@ import StatusBadge from '../components/ui/StatusBadge';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
 import { analysisService, errorMessage, sourceMessage } from '../services/analysisService';
+import { discoveryService } from '../services/discoveryService';
 import { collaborationService } from '../services/portalService';
 import { questionService } from '../services/requirementService';
 import { clientUrl } from '../utils/navigation';
@@ -39,18 +40,26 @@ export default function QuestionsPage() {
   const handleCreate = async (e) => {
     e.preventDefault();
     if (questionText.trim().length < 3) return;
-    await questionService.create(projectId, {
-      question_text: questionText,
-      rationale: rationale || null,
-      rank_order: questions.length + 1,
-    });
-    addToast('Clarification question added.');
+    try {
+      await questionService.create(projectId, {
+        question_text: questionText,
+        rationale: rationale || null,
+        rank_order: questions.length + 1,
+      });
+      const { data } = await discoveryService.share(projectId);
+      setSentToken(data.share_token);
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not add the question. Try again.'), 'error');
+      return;
+    }
+    addToast('Question added. Your client can see it on their page now.');
     setQuestionText('');
     setRationale('');
     load();
   };
 
   const handleAnswer = async (id, answerText) => {
+    if (answerText === (questions.find((q) => q.id === id)?.answer_text || '')) return;
     await questionService.update(projectId, id, {
       answer_text: answerText,
       status: answerText ? 'answered' : 'unanswered',
@@ -89,7 +98,7 @@ export default function QuestionsPage() {
         <div>
           <h1 className="text-2xl font-extrabold text-navy-900">Question Manager</h1>
           <p className="text-sm text-navy-700">
-            Follow-up questions for what the questionnaire left open.
+            Questions you add appear on the client page at once. AI questions appear after you press Send to client.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -102,7 +111,7 @@ export default function QuestionsPage() {
         </div>
       </div>
       {sentToken && (
-        <Card className="mb-6" title="Sent to the client page" subtitle="Edge cases from ScenarioStress are included.">
+        <Card className="mb-6" title="On the client page" subtitle="Send this link to your client. It is the same link as before.">
           <ShareLink
             url={clientUrl(sentToken)}
             label="Client link"
@@ -126,7 +135,7 @@ export default function QuestionsPage() {
             placeholder="Why this matters (impact on scope/architecture)..."
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
-          <Button type="submit">Add Ranked Question</Button>
+          <Button type="submit">Add question for client</Button>
         </form>
       </Card>
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../context/AuthContext';
@@ -59,6 +59,16 @@ describe('role-based pages', () => {
     expect(screen.getByRole('heading', { name: 'My Projects' })).toBeInTheDocument();
     expect(screen.getByText(/Your turn/)).toBeInTheDocument();
     expect(screen.queryByText('My Clients')).toBeNull();
+  });
+
+  it('opens or lists projects from the dashboard cards', async () => {
+    const approved = { status: 'approved', my_role: 'freelancer', next_step: { waiting_on: null, text: 'Agreed' } };
+    open('/dashboard', 'freelancer', [project(approved), project({ ...approved, id: 2, title: 'Shoes' }), project({ id: 3, title: 'New work', my_role: 'freelancer' })]);
+    fireEvent.click(await screen.findByRole('button', { name: /Approved Briefs/ }));
+    expect(screen.getByRole('link', { name: 'Open Shoes' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open New work' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all projects' }));
+    expect(screen.getByRole('link', { name: 'Open New work' })).toBeInTheDocument();
   });
 
   it('sends a client away from the freelancer workspace', async () => {

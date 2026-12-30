@@ -7,6 +7,7 @@ const STATUS_STYLES = {
   unclear: 'bg-amber-100 text-amber-800 border-amber-300',
   sent: 'bg-amber-100 text-amber-800 border-amber-300',
   changes_requested: 'bg-amber-100 text-amber-800 border-amber-300',
+  requested: 'bg-amber-100 text-amber-800 border-amber-300',
   pending: 'bg-amber-100 text-amber-800 border-amber-300',
   draft: 'bg-slate-100 text-slate-700 border-slate-300',
   missing: 'bg-rose-100 text-rose-800 border-rose-300',

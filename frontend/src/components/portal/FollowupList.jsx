@@ -81,7 +81,7 @@ const GROUPS = [
   { kind: 'scenario', title: 'What should happen if...' },
 ];
 
-export default function FollowupList({ followups, scenarios, readOnly, onSave }) {
+export default function FollowupList({ followups, scenarios, readOnly, lockAnswered, onSave }) {
   const items = [
     ...followups.map((q) => ({ ...q, kind: 'question' })),
     ...scenarios.map((s) => ({ ...s, kind: 'scenario' })),
@@ -101,7 +101,7 @@ export default function FollowupList({ followups, scenarios, readOnly, onSave })
             </h3>
             <ul className="divide-y divide-slate-100">
               {group.map((item) => (
-                <Followup key={item.id} item={item} readOnly={readOnly} onSave={onSave} />
+                <Followup key={item.id} item={item} readOnly={readOnly || (lockAnswered && Boolean(item.answer))} onSave={onSave} />
               ))}
             </ul>
           </section>

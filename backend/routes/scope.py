@@ -17,6 +17,7 @@ from app.schemas.scope import (
     ScopeChangeRead,
     ScopeChangeUpdate,
 )
+from app.services.collaboration import update_change
 from validators.request_validators import assert_project_owner
 
 router = APIRouter(prefix="/api/scope", tags=["ScopeGuard (/api/scope)"])
@@ -77,7 +78,7 @@ def create_scope_change(
     current_user: User = Depends(get_current_user),
 ) -> ScopeChangeRead:
     assert_project_owner(db, project_id, current_user)
-    item = ScopeChange(project_id=project_id, **payload.model_dump())
+    item = ScopeChange(project_id=project_id, **{**payload.model_dump(), "status": "pending"})
     db.add(item)
     db.commit()
     db.refresh(item)
@@ -95,8 +96,5 @@ def update_scope_change(
     if item is None:
         raise ResourceNotFoundError("ScopeChange", change_id)
     assert_project_owner(db, item.project_id, current_user)
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(item, field, value)
-    db.commit()
-    db.refresh(item)
+    update_change(db, item.project, item, payload.model_dump(exclude_unset=True))
     return ScopeChangeRead.model_validate(item)

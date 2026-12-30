@@ -185,6 +185,8 @@ const portal = (over = {}) => ({
   followups: [],
   scenarios: [],
   brief: null,
+  can_request_change: false,
+  changes: [],
   next_step: { waiting_on: 'freelancer', text: 'Create the brief' },
   ...over,
 });
@@ -244,6 +246,37 @@ describe('ClientDiscoveryPage', () => {
       decision: 'approved',
       comments: null,
     });
+  });
+
+  it('lets the client request a change and approve the estimate they saw', async () => {
+    const change = { id: 5, title: 'Gift cards', status: 'pending', impact_hours: 10, impact_cost: 5000, impact_timeline_days: 3, at: '2026-12-30T10:00:00Z' };
+    const data = portal({
+      brief: { ...brief, status: 'approved' },
+      can_request_change: true,
+      changes: [change],
+      followups: [
+        { id: 1, question: 'Old one?', answer: 'Yes' },
+        { id: 2, question: 'New one?', answer: null },
+      ],
+    });
+    servePortal(data);
+    apiClient.post.mockResolvedValue({ data });
+    renderAt('/client/tok');
+    fireEvent.change(await screen.findByLabelText('What do you want to add or change?'), { target: { value: ' Add a blog ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Request change' }));
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith('/public/portal/tok/changes', { description: 'Add a blog' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Approve change' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Approve change' }));
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith('/public/portal/tok/changes/5/decision', {
+        decision: 'approved',
+        impact_hours: 10,
+        impact_cost: 5000,
+        impact_timeline_days: 3,
+      })
+    );
+    expect(screen.getByLabelText('New one?')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Old one?')).toBeNull();
   });
 
   it('saves follow-up answers and edge-case choices', async () => {

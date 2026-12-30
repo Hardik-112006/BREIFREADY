@@ -67,6 +67,8 @@ A project has two sides. The creator is one of them, and the other joins with a 
 | GET | `/api/public/portal/{token}` | *Public.* Follow-ups, shared brief, steps and next action |
 | PUT | `/api/public/portal/{token}/followups/{question or scenario}/{id}` | *Public.* `{answer}` |
 | POST | `/api/public/portal/{token}/brief/{id}/decision` | *Public.* `{approver_name, decision, comments}` |
+| POST | `/api/public/portal/{token}/changes` | *Public.* `{description}`. The client asks for a change after approval |
+| POST | `/api/public/portal/{token}/changes/{id}/decision` | *Public.* `{decision, impact_hours, impact_cost, impact_timeline_days}`. 409 if the estimate changed |
 | POST | `/api/public/portal/{token}/claim` | A client account adds the project. From then on only that account can answer or decide |
 | POST / DELETE | `/api/projects/{id}/freelancer-invite` | Client creates or turns off a single-use link |
 | GET, POST | `/api/invites/{token}`, `/api/invites/{token}/accept` | Preview, then join as the freelancer |

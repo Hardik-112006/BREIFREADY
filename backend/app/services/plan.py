@@ -18,6 +18,14 @@ def _approved_brief(project: Project):
     return max(approved, key=lambda b: b.version_number) if approved else None
 
 
+def is_outdated(project: Project) -> bool:
+    """The plan was made for another brief version, or before the scope grew."""
+    plan, brief = project.development_plan, _approved_brief(project)
+    return brief is None or plan.brief_version_id != brief.id or any(
+        s.created_at > plan.updated_at for s in project.approved_scopes
+    )
+
+
 def plan_view(project: Project, ai_error: Optional[str] = None) -> Dict[str, Any]:
     """The stored plan, and whether it still matches the approved brief."""
     plan, brief = project.development_plan, _approved_brief(project)
@@ -25,7 +33,7 @@ def plan_view(project: Project, ai_error: Optional[str] = None) -> Dict[str, Any
     if plan:
         data["plan"] = {
             "phases": plan.phases, "total_hours": plan.total_hours, "total_weeks": plan.total_weeks,
-            "source": plan.source, "outdated": brief is None or plan.brief_version_id != brief.id,
+            "source": plan.source, "outdated": is_outdated(project),
             "updated_at": plan.updated_at,
         }
         data["ai_error"] = ai_error

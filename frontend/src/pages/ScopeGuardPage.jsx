@@ -8,21 +8,31 @@ import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
 import { analysisService, errorMessage } from '../services/analysisService';
 import { scopeService } from '../services/briefService';
+import { projectService } from '../services/projectService';
 import { formatCurrency } from '../utils/formatters';
+
+const EMPTY_CHANGE = {
+  change_title: '',
+  description: '',
+  impact_hours: '0',
+  impact_cost: '0',
+  impact_timeline_days: '0',
+};
+const IMPACT_FIELDS = [
+  ['impact_hours', 'Extra hours'],
+  ['impact_cost', 'Extra cost'],
+  ['impact_timeline_days', 'Extra days'],
+];
 
 export default function ScopeGuardPage() {
   const { projectId } = useParams();
   const { addToast } = useToast();
+  const [project, setProject] = useState(null);
+  const [requestId, setRequestId] = useState(null); // the client's request that is being estimated
   const [approved, setApproved] = useState([]);
   const [changes, setChanges] = useState([]);
   const [scopeTitle, setScopeTitle] = useState('');
-  const [changeForm, setChangeForm] = useState({
-    change_title: '',
-    description: '',
-    impact_hours: '0',
-    impact_cost: '0',
-    impact_timeline_days: '0',
-  });
+  const [changeForm, setChangeForm] = useState(EMPTY_CHANGE);
   const [analyzing, setAnalyzing] = useState(false);
   const [verdict, setVerdict] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -31,10 +41,12 @@ export default function ScopeGuardPage() {
   const load = async () => {
     setLoading(true);
     try {
-      const [appRes, chgRes] = await Promise.all([
+      const [appRes, chgRes, projectRes] = await Promise.all([
         scopeService.listApproved(projectId),
         scopeService.listChanges(projectId),
+        projectService.get(projectId),
       ]);
+      setProject(projectRes.data);
       setApproved(appRes.data);
       setChanges(chgRes.data);
     } catch (err) {
@@ -57,37 +69,47 @@ export default function ScopeGuardPage() {
     load();
   };
 
+  const resetForm = () => {
+    setVerdict(null);
+    setRequestId(null);
+    setChangeForm(EMPTY_CHANGE);
+  };
+
   const handleAddChange = async (e) => {
     e.preventDefault();
     if (changeForm.change_title.trim().length < 2) return;
-    await scopeService.createChange(projectId, {
-      ...changeForm,
+    const impact = {
       impact_hours: Number(changeForm.impact_hours) || 0,
       impact_cost: Number(changeForm.impact_cost) || 0,
-      impact_timeline_days: Number(changeForm.impact_timeline_days) || 0,
-    });
-    addToast('Scope change logged.');
+      impact_timeline_days: Math.round(Number(changeForm.impact_timeline_days) || 0),
+    };
+    try {
+      if (requestId) await scopeService.updateChange(projectId, requestId, { ...impact, status: 'pending' });
+      else await scopeService.createChange(projectId, { ...changeForm, ...impact });
+      addToast('Estimate sent. Your client can approve or decline it on their page.');
+      resetForm();
+      load();
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not send the estimate. Try again.'), 'error');
+    }
+  };
+
+  const startEstimate = (change) => {
     setVerdict(null);
-    setChangeForm({
-      change_title: '',
-      description: '',
-      impact_hours: '0',
-      impact_cost: '0',
-      impact_timeline_days: '0',
-    });
-    load();
+    setRequestId(change.id);
+    setChangeForm({ ...EMPTY_CHANGE, change_title: change.change_title, description: change.description || '' });
   };
 
   const handleAnalyze = async () => {
     setAnalyzing(true);
     try {
       const { data } = await analysisService.analyzeScope(projectId, {
-        change_description: changeForm.change_title,
+        change_description: (requestId && changeForm.description) || changeForm.change_title,
       });
       setVerdict(data);
       setChangeForm((prev) => ({
         ...prev,
-        description: data.impact_notes,
+        description: requestId ? prev.description : data.impact_notes,
         impact_hours: String(data.impact_hours),
         impact_cost: String(data.impact_cost),
         impact_timeline_days: String(data.impact_timeline_days),
@@ -149,39 +171,32 @@ export default function ScopeGuardPage() {
             </div>
           </Card>
 
-          <Card title="Scope Change Requests">
+          <Card title="Scope Change Requests" subtitle="Your client asks on their page. You send the estimate, and they decide.">
             <form onSubmit={handleAddChange} className="space-y-2.5 mb-4">
               <input
                 required
+                readOnly={Boolean(requestId)}
+                aria-label="Change"
+                maxLength={250}
                 value={changeForm.change_title}
                 onChange={(e) => setChangeForm({ ...changeForm, change_title: e.target.value })}
                 placeholder="Describe the change the client wants..."
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
               <div className="grid grid-cols-3 gap-2">
-                <input
-                  type="number"
-                  value={changeForm.impact_hours}
-                  onChange={(e) => setChangeForm({ ...changeForm, impact_hours: e.target.value })}
-                  placeholder="+Hours"
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-                <input
-                  type="number"
-                  value={changeForm.impact_cost}
-                  onChange={(e) => setChangeForm({ ...changeForm, impact_cost: e.target.value })}
-                  placeholder="+Cost"
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-                <input
-                  type="number"
-                  value={changeForm.impact_timeline_days}
-                  onChange={(e) =>
-                    setChangeForm({ ...changeForm, impact_timeline_days: e.target.value })
-                  }
-                  placeholder="+Days"
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
+                {IMPACT_FIELDS.map(([name, label]) => (
+                  <label key={name} className="block text-xs font-semibold text-navy-900">
+                    {label}
+                    <input
+                      type="number"
+                      min={0}
+                      step={name === 'impact_timeline_days' ? 1 : 'any'}
+                      value={changeForm[name]}
+                      onChange={(e) => setChangeForm({ ...changeForm, [name]: e.target.value })}
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal"
+                    />
+                  </label>
+                ))}
               </div>
               {verdict && (
                 <p className="text-xs text-navy-800 bg-cream-100 rounded-lg px-3 py-2">
@@ -189,7 +204,7 @@ export default function ScopeGuardPage() {
                   {verdict.impact_notes}
                 </p>
               )}
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button
                   variant="outline"
                   onClick={handleAnalyze}
@@ -197,7 +212,14 @@ export default function ScopeGuardPage() {
                 >
                   {analyzing ? 'Checking...' : 'Check impact'}
                 </Button>
-                <Button type="submit">Log Scope Change</Button>
+                <Button type="submit" disabled={changeForm.change_title.trim().length < 2}>
+                  Send estimate to client
+                </Button>
+                {requestId && (
+                  <Button variant="outline" onClick={resetForm}>
+                    Cancel
+                  </Button>
+                )}
               </div>
             </form>
             <div className="space-y-2">
@@ -207,19 +229,39 @@ export default function ScopeGuardPage() {
                     <span className="font-bold text-navy-900 text-sm">{chg.change_title}</span>
                     <StatusBadge value={chg.status} />
                   </div>
-                  <p className="text-navy-700/80">
-                    Impact: +{chg.impact_hours}h | +{formatCurrency(chg.impact_cost)} | +
-                    {chg.impact_timeline_days} days
-                  </p>
+                  {chg.requested_by && <p className="text-navy-700">Asked by {chg.requested_by}</p>}
+                  {chg.status === 'requested' ? (
+                    <>
+                      {chg.description && chg.description !== chg.change_title && (
+                        <p className="text-navy-800 whitespace-pre-wrap break-words">{chg.description}</p>
+                      )}
+                      <div className="flex gap-3 pt-1 font-semibold">
+                        <button type="button" className="text-teal-700" onClick={() => startEstimate(chg)}>
+                          Estimate this
+                        </button>
+                        <button type="button" className="text-rose-700" onClick={() => handleDecision(chg.id, 'rejected')}>
+                          Decline
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-navy-700">
+                      Impact: +{chg.impact_hours}h | +{formatCurrency(chg.impact_cost)} | +
+                      {chg.impact_timeline_days} days
+                    </p>
+                  )}
                   {chg.status === 'pending' && (
-                    <div className="flex gap-3 pt-1 font-semibold">
-                      <button type="button" className="text-teal-700" onClick={() => handleDecision(chg.id, 'approved')}>
-                        Approve
+                    <p className="text-navy-800">
+                      Waiting for the client.{' '}
+                      {!project?.client_linked && (
+                        <button type="button" className="font-semibold text-teal-700" onClick={() => handleDecision(chg.id, 'approved')}>
+                          Record their approval
+                        </button>
+                      )}{' '}
+                      <button type="button" className="font-semibold text-rose-700" onClick={() => handleDecision(chg.id, 'rejected')}>
+                        Withdraw
                       </button>
-                      <button type="button" className="text-rose-700" onClick={() => handleDecision(chg.id, 'rejected')}>
-                        Reject
-                      </button>
-                    </div>
+                    </p>
                   )}
                 </div>
               ))}

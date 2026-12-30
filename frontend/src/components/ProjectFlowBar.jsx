@@ -29,7 +29,7 @@ export default function ProjectFlowBar({ projectId }) {
   if (!project?.steps) return null;
   const link = (page) => `/projects/${projectId}/${page}`;
   const next = project.next_step;
-  const target = link(pageForStep(next.step));
+  const target = link(next.page || pageForStep(next.step));
 
   return (
     <section aria-label="Project progress" className="mb-6 rounded-2xl bg-white border border-slate-200 p-4">

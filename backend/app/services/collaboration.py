@@ -11,14 +11,18 @@ from app.core.exceptions import BriefReadyException, PermissionDeniedError
 from app.db.base import utc_now
 from app.models.brief import ApprovalRecord, BriefVersion
 from app.models.discovery import DiscoverySession
+from app.models.feasibility import ApprovedScope, ScopeChange
 from app.models.project import Project
 from app.models.requirement import Question, Requirement, Scenario
 from app.models.user import User
-from app.services.analysis import record_approval
+from app.services.analysis import ANALYSIS as FROM_AI, record_approval
 from app.services.discovery import service as discovery
+from app.services.plan import is_outdated
 
 CLIENT, FREELANCER = "client", "freelancer"
 DRAFT, SENT, APPROVED = "draft", "sent", "approved"
+# A change is requested by the client, pending while the client looks at the estimate, then decided.
+REQUESTED, PENDING, REJECTED = "requested", "pending", "rejected"
 
 
 def role_in(project: Project, user: Optional[User]) -> Optional[str]:
@@ -106,6 +110,22 @@ def _unanswered(project: Project) -> int:
     return sum(not (answer or "").strip() for answer, _ in _followups(project))
 
 
+def _is_visible(project: Project, row: Any) -> bool:
+    """AI follow-ups wait until they are sent. What a person wrote or answered is on the client page."""
+    return project.followups_sent_at is not None or row.origin != FROM_AI
+
+
+def _open_for_client(project: Project) -> List[Any]:
+    """Follow-ups the client can see and has not answered."""
+    rows = [q for q in project.questions if not (q.answer_text or "").strip()]
+    rows += [s for s in project.scenarios if not (s.client_decision or "").strip()]
+    return [row for row in rows if _is_visible(project, row)]
+
+
+def _count(number: int, thing: str) -> str:
+    return f"{number} {thing}{'s' if number != 1 else ''}"
+
+
 def has_new_answers(project: Project) -> bool:
     """Follow-ups were answered after the last analysis, so the brief would miss them."""
     analysed = [r.created_at for r in project.requirements if r.origin == "analysis"]
@@ -131,6 +151,18 @@ def next_step(project: Project) -> Dict[str, Optional[str]]:
     if latest and latest.status == APPROVED:
         if solo:
             return step(BUILD, CLIENT, "Share the approved brief with a freelancer")
+        changes = [c.status for c in project.scope_changes]
+        if PENDING in changes:
+            return step(BUILD, CLIENT, f"Decide on {_count(changes.count(PENDING), 'change')}")
+        approved_at = max((a.approved_at for a in latest.approval_records if a.decision == APPROVED), default=None)
+        asked_later = [r for r in _open_for_client(project) if approved_at and r.created_at > approved_at]
+        if asked_later:
+            return step(BUILD, CLIENT, f"Answer {_count(len(asked_later), 'new question')}")
+        if REQUESTED in changes:
+            asked = _count(changes.count(REQUESTED), "change")
+            return {**step(BUILD, FREELANCER, f"Estimate {asked} the client asked for"), "page": "scope"}
+        if project.development_plan and is_outdated(project):
+            return step(BUILD, FREELANCER, "Rebuild the development plan: the scope changed")
         if project.development_plan:
             return step(BUILD, None, "Everything is agreed. Work can start.")
         return step(BUILD, FREELANCER, "Create the development plan")
@@ -143,8 +175,9 @@ def next_step(project: Project) -> Dict[str, Optional[str]]:
             return step(ANALYSIS, builder, "Run the AI check")
         return step(QUESTIONS, CLIENT, "Answer the project questions")
     pending = _unanswered(project)
-    if pending and project.followups_sent_at:
-        return step(FOLLOWUPS, CLIENT, f"Answer {pending} follow-up question{'s' if pending != 1 else ''}")
+    open_now = len(_open_for_client(project))
+    if open_now:
+        return step(FOLLOWUPS, CLIENT, f"Answer {_count(open_now, 'follow-up question')}")
     if pending and pending == len(_followups(project)):  # nobody has answered a first round yet
         return step(FOLLOWUPS, builder, "Send the follow-up questions to the client")
     if latest is None or solo or has_new_answers(project):
@@ -246,7 +279,7 @@ def portal_state(session: DiscoverySession, user: Optional[User]) -> Dict[str, A
     project = session.project
     is_client = role_in(project, user) == CLIENT
     brief = shared_brief(project)
-    sent = project.followups_sent_at is not None
+    approved_once = any(b.status == APPROVED for b in project.brief_versions)
     solo = is_solo_client(project)
     decisions = sorted(brief.approval_records, key=lambda a: a.id) if brief else []
     return {
@@ -265,13 +298,20 @@ def portal_state(session: DiscoverySession, user: Optional[User]) -> Dict[str, A
         "invite_token": project.invite_token if is_client else None,
         "followups": [
             {"id": q.id, "question": q.question_text, "why": q.rationale, "answer": q.answer_text}
-            for q in sorted(project.questions, key=lambda q: (q.rank_order, q.id))
-        ] if sent else [],
+            for q in sorted(project.questions, key=lambda q: (q.rank_order, q.id)) if _is_visible(project, q)
+        ],
         "scenarios": [
             {"id": s.id, "title": s.title, "question": s.scenario_prompt, "options": _options(s),
              "answer": s.client_decision}
-            for s in sorted(project.scenarios, key=lambda s: s.id)
-        ] if sent else [],
+            for s in sorted(project.scenarios, key=lambda s: s.id) if _is_visible(project, s)
+        ],
+        "can_request_change": approved_once and not solo,
+        "changes": [
+            {"id": c.id, "title": c.change_title, "description": c.description, "status": c.status,
+             "impact_hours": c.impact_hours, "impact_cost": c.impact_cost,
+             "impact_timeline_days": c.impact_timeline_days, "requested_by": c.requested_by, "at": c.created_at}
+            for c in sorted(project.scope_changes, key=lambda c: -c.id)
+        ],
         "brief": {
             "id": brief.id, "version_number": brief.version_number, "title": brief.title,
             "content_markdown": brief.content_markdown, "status": brief.status,
@@ -292,11 +332,12 @@ def answer_followup(db: Session, session: DiscoverySession, kind: str, item_id: 
     project = session.project
     model = Question if kind == "question" else Scenario
     row = db.query(model).filter(model.id == item_id, model.project_id == project.id).first()
-    if row is None or project.followups_sent_at is None:
+    if row is None or not _is_visible(project, row):
         raise BriefReadyException("This question is not available any more. Reload the page.", 404)
     brief = shared_brief(project)
-    if brief and brief.status == APPROVED:
-        raise BriefReadyException("The brief is already approved. Ask for a change instead.", 409)
+    old = row.answer_text if kind == "question" else row.client_decision
+    if brief and brief.status == APPROVED and (old or "").strip():
+        raise BriefReadyException("This answer is part of the approved brief. Ask for a change instead.", 409)
     value = text.strip() or None
     if kind == "question":
         row.answer_text, row.status = value, "answered" if value else "unanswered"
@@ -321,6 +362,71 @@ def decide_from_link(
     record_approval(db, project, {
         "brief_version_id": brief_id, **data, "approver_role": CLIENT, "source": "client_link",
     })
+
+
+# --- Changes after approval: the client asks, the freelancer estimates, the client decides ---
+
+
+def _require_client_side(project: Project, user: Optional[User]) -> None:
+    if role_in(project, user) == FREELANCER:
+        raise PermissionDeniedError("You are the freelancer on this project. The client has to do this.")
+
+
+def request_change(db: Session, session: DiscoverySession, user: Optional[User], text: str) -> None:
+    """The client asks for something that is not in the approved brief."""
+    project = session.project
+    _require_client_side(project, user)
+    if is_solo_client(project) or not any(b.status == APPROVED for b in project.brief_versions):
+        raise BriefReadyException("Changes can be requested once a brief is approved and a freelancer has joined.", 409)
+    text = text.strip()
+    name = user.full_name if role_in(project, user) == CLIENT else project.client_name
+    db.add(ScopeChange(
+        project_id=project.id, change_title=" ".join(text.split())[:250], description=text,
+        requested_by=name[:150], status=REQUESTED,
+    ))
+    db.commit()
+
+
+def _close_change(db: Session, project: Project, change: ScopeChange, status: str) -> None:
+    """Store the decision. An approved change becomes part of the scope."""
+    change.status = status
+    if status == APPROVED:
+        scope = ApprovedScope(
+            project_id=project.id, scope_title=change.change_title, scope_details=change.description,
+            baseline_hours=change.impact_hours, baseline_cost=change.impact_cost,
+        )
+        db.add(scope)
+
+
+def decide_change(
+    db: Session, session: DiscoverySession, user: Optional[User], change_id: int, data: Dict[str, Any]
+) -> None:
+    """The client accepts or declines exactly the estimate they were shown."""
+    project = session.project
+    _require_client_side(project, user)
+    change = next((c for c in project.scope_changes if c.id == change_id), None)
+    if change is None or change.status != PENDING:
+        raise BriefReadyException("This change is not waiting for a decision any more. Reload the page.", 409)
+    shown = ("impact_hours", "impact_cost", "impact_timeline_days")
+    if any(getattr(change, name) != data[name] for name in shown):
+        raise BriefReadyException("The estimate was updated. Reload the page and check it again.", 409)
+    _close_change(db, project, change, data["decision"])
+    db.commit()
+
+
+def update_change(db: Session, project: Project, change: ScopeChange, data: Dict[str, Any]) -> None:
+    """The freelancer estimates a change, or records a decision for a client without an account."""
+    if change.status in (APPROVED, REJECTED):
+        raise BriefReadyException("This change was already decided.", 409)
+    status = data.pop("status", None)
+    if status == APPROVED and project.client_id:
+        raise PermissionDeniedError("This client has an account, so only they can approve the change.")
+    for field, value in data.items():
+        setattr(change, field, value)
+    if status:
+        _close_change(db, project, change, status)
+    db.commit()
+    db.refresh(change)
 
 
 def claim_as_client(db: Session, session: DiscoverySession, user: User) -> None:

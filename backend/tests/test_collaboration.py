@@ -66,7 +66,7 @@ def test_client_answers_and_approves_on_the_link(client: TestClient, freelancer)
     bid = client.post(f"{V1}/projects/{pid}/workflow/run", headers=freelancer).json()["brief_id"]
     questions = client.get(f"{V1}/projects/{pid}/questions", headers=freelancer).json()
     assert any(q["answer_text"] == "Pages open in two seconds" for q in questions)
-    assert client.get(portal).json()["followups"] == []
+    assert [q["answer"] for q in client.get(portal).json()["followups"]] == ["Pages open in two seconds"]
 
     now = client.get(f"{V1}/projects/{pid}", headers=freelancer).json()
     assert not now["has_new_answers"] and now["next_step"]["text"] == "Send the brief to the client"
@@ -88,7 +88,7 @@ def test_client_answers_and_approves_on_the_link(client: TestClient, freelancer)
     state = client.post(decision, json={"approver_name": "Asha", "decision": "approved"}).json()
     assert [d["source"] for d in state["brief"]["decisions"]] == ["client_link", "client_link"]
     assert client.post(decision, json={"approver_name": "Asha", "decision": "rejected"}).status_code == 409
-    assert client.put(f"{portal}/followups/question/{qid}", json={"answer": "x"}).status_code == 404
+    assert client.put(f"{portal}/followups/question/{qid}", json={"answer": "x"}).status_code == 409
     assert client.get(f"{V1}/projects/{pid}/scope/approved", headers=freelancer).json()
 
 
@@ -194,6 +194,61 @@ def test_client_never_gets_more_than_three_followups(client: TestClient, freelan
     for path in ("/questions/generate", "/scenarios/analyze"):
         client.post(f"{V1}{path}", json={"project_id": pid}, headers=freelancer)
         assert sum(map(len, followups())) <= 3
+
+
+def test_added_question_reaches_the_client_even_after_approval(client: TestClient, freelancer) -> None:
+    pid, bid = analysed_project(client, freelancer)
+    base = f"{V1}/projects/{pid}"
+    token = client.post(f"{V1}/brief/{bid}/send", headers=freelancer).json()["share_token"]
+    portal = f"{V1}/public/portal/{token}"
+    assert client.get(portal).json()["followups"] == []  # AI questions wait until they are sent
+    client.post(f"{portal}/brief/{bid}/decision", json={"approver_name": "Asha", "decision": "approved"})
+    assert card(client, freelancer)["next_step"]["text"] == "Create the development plan"
+    qid = client.post(f"{base}/questions", json={"question_text": "Which courier do you use?"}, headers=freelancer).json()["id"]
+    state = client.get(portal).json()
+    assert [q["question"] for q in state["followups"]] == ["Which courier do you use?"]
+    assert state["next_step"]["text"] == "Answer 1 new question" and state["next_step"]["waiting_on"] == "client"
+    answer = f"{portal}/followups/question/{qid}"
+    assert client.put(answer, json={"answer": "Local courier"}).json()["next_step"]["waiting_on"] == "freelancer"
+    assert client.put(answer, json={"answer": "Other"}).status_code == 409
+
+
+def test_client_requests_a_change_and_decides_on_the_estimate(client: TestClient, freelancer, asha) -> None:
+    pid, bid = analysed_project(client, freelancer)
+    base = f"{V1}/projects/{pid}"
+    token = client.post(f"{V1}/brief/{bid}/send", headers=freelancer).json()["share_token"]
+    portal = f"{V1}/public/portal/{token}"
+    ask = {"description": "Add a gift card page"}
+    assert client.post(f"{portal}/changes", json=ask).status_code == 409  # nothing is approved yet
+    client.post(f"{portal}/claim", headers=asha)
+    client.post(f"{portal}/brief/{bid}/decision", json={"approver_name": "Asha", "decision": "approved"}, headers=asha)
+    client.post(f"{base}/plan", headers=freelancer)
+    assert client.post(f"{portal}/changes", json=ask).status_code == 403
+    assert client.post(f"{portal}/changes", json=ask, headers=freelancer).status_code == 403
+    assert client.post(f"{portal}/changes", json={"description": "    "}, headers=asha).status_code == 422
+    state = client.post(f"{portal}/changes", json=ask, headers=asha).json()
+    change = state["changes"][0]
+    assert (change["status"], change["requested_by"]) == ("requested", "Asha User")
+    step = card(client, freelancer)["next_step"]
+    assert (step["text"], step["page"]) == ("Estimate 1 change the client asked for", "scope")
+
+    edit, decide = f"{base}/scope/changes/{change['id']}", f"{portal}/changes/{change['id']}/decision"
+    impact = {"impact_hours": 10, "impact_cost": 5000, "impact_timeline_days": 3}
+    yes = {"decision": "approved", **impact}
+    assert client.post(decide, json=yes, headers=asha).status_code == 409  # no estimate yet
+    assert client.patch(edit, json={**impact, "status": "pending"}, headers=freelancer).status_code == 200
+    for path in (edit, f"/api/scope/changes/{change['id']}"):
+        assert client.patch(path, json={"status": "approved"}, headers=freelancer).status_code == 403
+    assert card(client, asha)["next_step"]["text"] == "Decide on 1 change"
+    assert client.post(decide, json={**yes, "impact_cost": 1}, headers=asha).status_code == 409  # not what was shown
+    assert client.post(decide, json=yes, headers=asha).json()["changes"][0]["status"] == "approved"
+    assert client.post(decide, json=yes, headers=asha).status_code == 409
+    assert client.patch(edit, json={"impact_cost": 9}, headers=freelancer).status_code == 409
+    scope = client.get(f"{base}/scope/approved", headers=freelancer).json()
+    assert scope[-1]["scope_title"] == "Add a gift card page"
+    assert client.get(f"{base}/plan", headers=freelancer).json()["plan"]["outdated"]
+    assert card(client, freelancer)["next_step"]["text"].startswith("Rebuild the development plan")
+    assert not client.post(f"{base}/plan", headers=freelancer).json()["plan"]["outdated"]
 
 
 def test_nobody_can_list_other_users(client: TestClient, freelancer, asha) -> None:

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import Questionnaire from '../components/discovery/Questionnaire';
+import ChangeRequests from '../components/portal/ChangeRequests';
 import BriefDecision from '../components/portal/BriefDecision';
 import FlowSteps from '../components/FlowSteps';
 import FollowupList from '../components/portal/FollowupList';
@@ -107,6 +108,7 @@ function ShareWithFreelancer({ portal, onChange }) {
 /** The client's page: questions, follow-ups and the brief. Opens with the private link. */
 export default function ClientDiscoveryPage() {
   const { token } = useParams();
+  const { hash } = useLocation();
   const { user, loading: checkingSession } = useAuth();
   const { addToast } = useToast();
   const api = useMemo(() => discoveryService.forToken(token), [token]);
@@ -125,6 +127,18 @@ export default function ClientDiscoveryPage() {
   useEffect(() => {
     if (!checkingSession) load();
   }, [token, checkingSession, user?.id]);
+
+  // Show what the other side sent when the client comes back to an open tab.
+  useEffect(() => {
+    window.addEventListener('focus', load);
+    return () => window.removeEventListener('focus', load);
+  }, [token]);
+
+  // "/client/<token>#brief" opens at the brief, for example from the dashboard.
+  const hasBrief = Boolean(portal?.brief);
+  useEffect(() => {
+    if (hasBrief && hash === '#brief') document.getElementById('brief')?.scrollIntoView?.();
+  }, [hasBrief, hash]);
 
   const update = async (request) => setPortal((await request).data);
 
@@ -161,6 +175,18 @@ export default function ClientDiscoveryPage() {
 
   const questionnaireDone = portal?.questionnaire_status === 'completed';
   const hasFollowups = portal && portal.followups.length + portal.scenarios.length > 0;
+
+  const approved = portal?.brief?.status === 'approved';
+  const isClientSide = portal?.can_edit && !(user && user.role !== 'client');
+  const followups = hasFollowups && (
+    <FollowupList
+      followups={portal.followups}
+      scenarios={portal.scenarios}
+      readOnly={!portal.can_edit}
+      lockAnswered={approved}
+      onSave={(item, answer) => update(portalService.answer(token, item.kind, item.id, answer))}
+    />
+  );
 
   const questionnaire = portal?.can_edit && (
     <Questionnaire
@@ -251,26 +277,30 @@ export default function ClientDiscoveryPage() {
                   </Button>
                 </Card>
               )}
-              {portal.brief && (
-                <BriefDecision
-                  key={portal.brief.id}
-                  brief={portal.brief}
-                  defaultName={portal.is_client ? user?.full_name || '' : portal.client_name}
-                  nameLocked={portal.is_client}
-                  canDecide={portal.can_edit && !(user && user.role !== 'client')}
-                  onDecide={(data) => update(portalService.decide(token, portal.brief.id, data))}
-                  onDownload={download}
+              {portal.can_request_change && (
+                <ChangeRequests
+                  changes={portal.changes}
+                  canAct={isClientSide}
+                  onRequest={(text) => update(portalService.requestChange(token, text))}
+                  onDecide={(change, decision) => update(portalService.decideChange(token, change, decision))}
                 />
+              )}
+              {approved && followups}
+              {portal.brief && (
+                <div id="brief">
+                  <BriefDecision
+                    key={portal.brief.id}
+                    brief={portal.brief}
+                    defaultName={portal.is_client ? user?.full_name || '' : portal.client_name}
+                    nameLocked={portal.is_client}
+                    canDecide={isClientSide}
+                    onDecide={(data) => update(portalService.decide(token, portal.brief.id, data))}
+                    onDownload={download}
+                  />
+                </div>
               )}
               {portal.can_invite && <ShareWithFreelancer portal={portal} onChange={load} />}
-              {hasFollowups && (
-                <FollowupList
-                  followups={portal.followups}
-                  scenarios={portal.scenarios}
-                  readOnly={!portal.can_edit || portal.brief?.status === 'approved'}
-                  onSave={(item, answer) => update(portalService.answer(token, item.kind, item.id, answer))}
-                />
-              )}
+              {!approved && followups}
               {questionnaire &&
                 (portal.brief || (questionnaireDone && hasFollowups) ? (
                   <details className="rounded-2xl bg-white border border-slate-200 p-5">

@@ -2,13 +2,33 @@
 
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.schemas.project import ProjectRead
 
 
 class FollowupAnswerIn(BaseModel):
     answer: str = Field(..., max_length=2000)
+
+
+class ChangeRequestIn(BaseModel):
+    description: str = Field(..., min_length=3, max_length=2000)
+
+    @field_validator("description")
+    @classmethod
+    def not_blank(cls, value: str) -> str:
+        if len(value.strip()) < 3:
+            raise ValueError("Describe the change.")
+        return value.strip()
+
+
+class ChangeDecisionIn(BaseModel):
+    """The decision, with the estimate the client saw when they made it."""
+
+    decision: str = Field(..., pattern="^(approved|rejected)$")
+    impact_hours: float
+    impact_cost: float
+    impact_timeline_days: int
 
 
 class ClientDecisionIn(BaseModel):
