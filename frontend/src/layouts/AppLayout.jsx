@@ -70,6 +70,13 @@ export default function AppLayout({ children }) {
   const [projectMeta, setProjectMeta] = useState(null);
 
   useEffect(() => {
+    document.body.style.overflow = mobileOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
     if (!projectId) {
       setProjectMeta(null);
       return;
@@ -243,13 +250,13 @@ export default function AppLayout({ children }) {
             className="fixed inset-0 bg-navy-950/60"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-50 w-72 bg-navy-900 text-white flex flex-col">
+          <aside className="relative z-50 w-72 max-w-[85vw] bg-navy-900 text-white flex flex-col">
             {sidebarContent}
           </aside>
         </div>
       )}
 
-      <main className="flex-1 flex flex-col min-w-0">
+      <main className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
         <header className="h-14 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button

@@ -27,7 +27,7 @@ function StepDots({ steps }) {
 /** Project cards for both dashboards. The next step is highlighted when it is this person's turn. */
 export default function ProjectCards({ projects, linkFor, actionsFor }) {
   return (
-    <div className="grid sm:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       {projects.map((project) => {
         const mine = project.next_step && project.next_step.waiting_on === project.my_role;
         const other = project.my_role === 'client' ? project.freelancer_name : project.client_name;
@@ -35,11 +35,11 @@ export default function ProjectCards({ projects, linkFor, actionsFor }) {
         return (
           <article
             key={project.id}
-            className="rounded-2xl bg-white border border-slate-200 p-5 flex flex-col justify-between"
+            className="min-w-0 rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between"
           >
-            <div>
-              <div className="flex items-start justify-between gap-2">
-                <h2 className="text-lg font-bold text-navy-900">{project.title}</h2>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h2 className="text-lg font-bold text-navy-900 break-words min-w-0">{project.title}</h2>
                 <StatusBadge value={project.workflow_status || project.status} />
               </div>
               <p className="text-xs font-medium text-navy-700 mt-0.5">
@@ -79,7 +79,7 @@ export default function ProjectCards({ projects, linkFor, actionsFor }) {
                 </div>
               )}
               {actions.length > 0 && (
-                <div className="mt-4 grid grid-cols-2 gap-2">
+                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {actions.map(({ label, to, onClick, icon: Icon }) => {
                     const style =
                       'flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-navy-900 hover:border-teal-400';

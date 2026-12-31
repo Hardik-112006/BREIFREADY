@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../context/AuthContext';
@@ -119,7 +119,7 @@ describe('Pages, Navigation, and API States', () => {
     expect(screen.getByText('Total Projects')).toBeInTheDocument();
   });
 
-  it('renders DashboardPage API error state on failure', async () => {
+  it('renders DashboardPage API error state on failure without showing 0 stats and retries', async () => {
     const { projectService } = await import('../services/projectService');
     projectService.list.mockRejectedValueOnce({
       response: { data: { detail: 'Backend unavailable' } },
@@ -127,6 +127,12 @@ describe('Pages, Navigation, and API States', () => {
     renderWithProviders(<DashboardPage />, '/dashboard');
     await waitFor(() => {
       expect(screen.getByText('Backend unavailable')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Total Projects')).not.toBeInTheDocument();
+    projectService.list.mockResolvedValueOnce({ data: [] });
+    fireEvent.click(screen.getByRole('button', { name: /Try again/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Total Projects')).toBeInTheDocument();
     });
   });
 
@@ -158,7 +164,7 @@ describe('Pages, Navigation, and API States', () => {
     });
   });
 
-  it('renders AppLayout sidebar navigation links for active project', () => {
+  it('renders AppLayout sidebar navigation links and mobile hamburger drawer', () => {
     renderWithProviders(
       <AppLayout>
         <div>Body</div>
@@ -169,5 +175,13 @@ describe('Pages, Navigation, and API States', () => {
     expect(screen.getAllByText('Stage 03 – Build').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Mutual Understanding').length).toBeGreaterThan(0);
     expect(screen.getAllByText('ScopeGuard').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: /Open navigation/i }));
+    const closeBtns = screen.getAllByRole('button', { name: /Close navigation/i });
+    expect(closeBtns).toHaveLength(2);
+    expect(screen.getAllByText('Received Briefs').length).toBeGreaterThan(1);
+    expect(screen.getAllByText('My Clients').length).toBeGreaterThan(1);
+    fireEvent.click(closeBtns[1]);
+    expect(screen.getAllByRole('button', { name: /Close navigation/i })).toHaveLength(1);
   });
 });

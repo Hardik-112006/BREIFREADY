@@ -140,27 +140,29 @@ export default function DashboardPage() {
         )}
       </div>
 
-      <div className={`grid ${isClient ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'} gap-4 mb-6`}>
-        {Object.entries(filters).map(([key, { label, color, match }]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => openCard(key)}
-            className={`flex items-center justify-between rounded-2xl bg-white border p-5 shadow-sm text-left transition hover:border-teal-400 ${
-              activeFilter === key ? 'border-teal-500 ring-1 ring-teal-500/30' : 'border-slate-200'
-            }`}
-          >
-            <span>
-              <span className="block text-xs font-semibold uppercase text-navy-700/70">{label}</span>
-              <span className={`block text-3xl font-extrabold mt-1 ${color}`}>{projects.filter(match).length}</span>
-            </span>
-            <ArrowRight className="h-4 w-4 text-navy-700" aria-hidden="true" />
-          </button>
-        ))}
-      </div>
+      {!loading && !error && (
+        <div className={`grid grid-cols-1 ${isClient ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'} gap-4 mb-6`}>
+          {Object.entries(filters).map(([key, { label, color, match }]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => openCard(key)}
+              className={`min-w-0 flex items-center justify-between rounded-2xl bg-white border p-5 shadow-sm text-left transition hover:border-teal-400 ${
+                activeFilter === key ? 'border-teal-500 ring-1 ring-teal-500/30' : 'border-slate-200'
+              }`}
+            >
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold uppercase text-navy-700/70 break-words">{label}</span>
+                <span className={`block text-3xl font-extrabold mt-1 ${color}`}>{projects.filter(match).length}</span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-navy-700" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
 
       {loading && <LoadingState message="Loading your projects..." />}
-      {!loading && error && <ErrorState message={error} onRetry={loadProjects} />}
+      {!loading && error && <ErrorState message={error} onRetry={() => loadProjects(false)} />}
       {!loading && !error && projects.length === 0 && (
         <EmptyState
           title="No projects yet"
