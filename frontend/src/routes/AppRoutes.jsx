@@ -6,6 +6,7 @@ import ClientDiscoveryPage from '../pages/ClientDiscoveryPage';
 import DashboardPage from '../pages/DashboardPage';
 import DiscoveryPage from '../pages/DiscoveryPage';
 import EvidenceViewerPage from '../pages/EvidenceViewerPage';
+import ForgotPasswordPage from '../pages/ForgotPasswordPage';
 import InvitePage from '../pages/InvitePage';
 import LandingPage from '../pages/LandingPage';
 import LoginPage from '../pages/LoginPage';
@@ -19,6 +20,7 @@ import ReceivedBriefsPage from '../pages/ReceivedBriefsPage';
 import RegisterPage from '../pages/RegisterPage';
 import RequestEditorPage from '../pages/RequestEditorPage';
 import RequirementAnalysisPage from '../pages/RequirementAnalysisPage';
+import ResetPasswordPage from '../pages/ResetPasswordPage';
 import ScenariosPage from '../pages/ScenariosPage';
 import ScopeGuardPage from '../pages/ScopeGuardPage';
 import SettingsPage from '../pages/SettingsPage';
@@ -30,6 +32,8 @@ export default function AppRoutes() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/client/:token" element={<ClientDiscoveryPage />} />
       <Route path="/invite/:token" element={<InvitePage />} />
 
@@ -53,7 +57,7 @@ export default function AppRoutes() {
         path="/projects/:projectId/discovery"
         element={
           <ProtectedRoute freelancerOnly>
-            <DiscoveryPage />
+            <Navigate to="../requirements" replace />
           </ProtectedRoute>
         }
       />

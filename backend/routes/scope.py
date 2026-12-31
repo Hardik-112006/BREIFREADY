@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
-from app.core.exceptions import ResourceNotFoundError
+from app.core.exceptions import BriefReadyException, ResourceNotFoundError
 from app.db.session import get_db
 from app.models.feasibility import ApprovedScope, ScopeChange
 from app.models.user import User
@@ -17,10 +17,18 @@ from app.schemas.scope import (
     ScopeChangeRead,
     ScopeChangeUpdate,
 )
+from app.services import collaboration as collab
 from app.services.collaboration import update_change
 from validators.request_validators import assert_project_owner
 
 router = APIRouter(prefix="/api/scope", tags=["ScopeGuard (/api/scope)"])
+
+
+def _require_unlocked_build(project) -> None:
+    if not collab.is_build_unlocked(project):
+        raise BriefReadyException(
+            "Stage 04 (Build & ScopeGuard) is locked until the client approves the brief.", 409
+        )
 
 
 @router.get("/approved", response_model=List[ApprovedScopeRead])
@@ -46,7 +54,8 @@ def create_approved_scope(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> ApprovedScopeRead:
-    assert_project_owner(db, project_id, current_user)
+    project = assert_project_owner(db, project_id, current_user)
+    _require_unlocked_build(project)
     item = ApprovedScope(project_id=project_id, **payload.model_dump())
     db.add(item)
     db.commit()
@@ -77,7 +86,8 @@ def create_scope_change(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> ScopeChangeRead:
-    assert_project_owner(db, project_id, current_user)
+    project = assert_project_owner(db, project_id, current_user)
+    _require_unlocked_build(project)
     item = ScopeChange(project_id=project_id, **{**payload.model_dump(), "status": "pending"})
     db.add(item)
     db.commit()

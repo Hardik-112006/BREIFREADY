@@ -11,7 +11,28 @@ import { portalService } from '../services/portalService';
 import { projectService } from '../services/projectService';
 import { formatDate } from '../utils/formatters';
 
-const FILTERS = {
+const CLIENT_FILTERS = {
+  all: { label: 'My Projects', color: 'text-navy-900', match: () => true },
+  questions: {
+    label: 'Pending Questions',
+    color: 'text-amber-600',
+    match: (p) =>
+      (p.workflow_status === 'Questions Pending' || p.next_step?.step === 'followups') &&
+      p.next_step?.waiting_on === 'client',
+  },
+  review: {
+    label: 'Review Brief',
+    color: 'text-teal-600',
+    match: (p) => p.has_brief && p.workflow_status !== 'Approved' && p.workflow_status !== 'Declined',
+  },
+  approved: {
+    label: 'Approval Status',
+    color: 'text-lime-500',
+    match: (p) => p.status === 'approved' || p.workflow_status === 'Approved',
+  },
+};
+
+const FREELANCER_FILTERS = {
   all: { label: 'Total Projects', color: 'text-navy-900', match: () => true },
   mine: {
     label: 'Waiting For You',
@@ -31,21 +52,36 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadProjects = () => {
-    setLoading(true);
+  const loadProjects = (silent = false) => {
+    if (!silent) setLoading(true);
     setError('');
     projectService
       .list()
       .then((res) => setProjects(res.data))
-      .catch((err) => setError(err.response?.data?.detail || 'Failed to load projects.'))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (!silent) setError(err.response?.data?.detail || 'Failed to load projects.');
+      })
+      .finally(() => {
+        if (!silent) setLoading(false);
+      });
   };
 
   useEffect(() => {
     loadProjects();
+    const refresh = () => loadProjects(true);
+    window.addEventListener('briefready:changed', refresh);
+    window.addEventListener('focus', refresh);
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') refresh();
+    }, 5000);
+    return () => {
+      window.removeEventListener('briefready:changed', refresh);
+      window.removeEventListener('focus', refresh);
+      clearInterval(timer);
+    };
   }, []);
 
-  const linkFor = (p) => (isClient ? `/client/${p.client_token}` : `/projects/${p.id}/discovery`);
+  const linkFor = (p) => (isClient ? `/client/${p.client_token}` : `/projects/${p.id}/requirements`);
   // What a client can do with a brief, without opening the project first.
   const clientActions = (p) => {
     const page = `/client/${p.client_token}`;
@@ -66,11 +102,13 @@ export default function DashboardPage() {
     .sort((a, b) => new Date(b.at) - new Date(a.at))
     .slice(0, 6);
 
-  const shown = projects.filter(FILTERS[filter].match);
+  const filters = isClient ? CLIENT_FILTERS : FREELANCER_FILTERS;
+  const activeFilter = filters[filter] ? filter : 'all';
+  const shown = projects.filter(filters[activeFilter].match);
 
   // One match opens directly. Several are listed below.
   const openCard = (key) => {
-    const found = projects.filter(FILTERS[key].match);
+    const found = projects.filter(filters[key].match);
     if (key !== 'all' && found.length === 1) {
       const [p] = found;
       const briefPage = isClient ? `/client/${p.client_token}#brief` : `/projects/${p.id}/brief`;
@@ -88,25 +126,29 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-extrabold text-navy-900">{isClient ? 'My Projects' : 'Project Dashboard'}</h1>
           <p className="text-sm text-navy-700/70">
             {isClient
-              ? 'Answer questions, approve briefs, and share them with a freelancer.'
+              ? 'Create projects, answer follow-up questions, review briefs, and track approval & delivery.'
               : 'Manage client requests, requirement intelligence, and brief approvals.'}
           </p>
         </div>
-        <Link
-          to="/projects/new"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 text-navy-950 font-bold text-sm hover:bg-teal-400 transition"
-        >
-          <PlusCircle className="h-4 w-4" /> Create Project
-        </Link>
+        {isClient && (
+          <Link
+            to="/projects/new"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 text-navy-950 font-bold text-sm hover:bg-teal-400 transition"
+          >
+            <PlusCircle className="h-4 w-4" /> Create Project
+          </Link>
+        )}
       </div>
 
-      <div className="grid sm:grid-cols-3 gap-4 mb-6">
-        {Object.entries(FILTERS).map(([key, { label, color, match }]) => (
+      <div className={`grid ${isClient ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'} gap-4 mb-6`}>
+        {Object.entries(filters).map(([key, { label, color, match }]) => (
           <button
             key={key}
             type="button"
             onClick={() => openCard(key)}
-            className="flex items-center justify-between rounded-2xl bg-white border border-slate-200 p-5 shadow-sm text-left transition hover:border-teal-400"
+            className={`flex items-center justify-between rounded-2xl bg-white border p-5 shadow-sm text-left transition hover:border-teal-400 ${
+              activeFilter === key ? 'border-teal-500 ring-1 ring-teal-500/30' : 'border-slate-200'
+            }`}
           >
             <span>
               <span className="block text-xs font-semibold uppercase text-navy-700/70">{label}</span>
@@ -141,9 +183,9 @@ export default function DashboardPage() {
       {!loading && !error && projects.length > 0 && (
         <div className="grid lg:grid-cols-3 gap-6">
           <div id="project-list" className="lg:col-span-2">
-            {filter !== 'all' && (
+            {activeFilter !== 'all' && (
               <p className="mb-3 text-sm font-semibold text-navy-900">
-                {FILTERS[filter].label}: {shown.length || 'none right now'}{' '}
+                {filters[activeFilter].label}: {shown.length || 'none right now'}{' '}
                 <button type="button" onClick={() => setFilter('all')} className="ml-2 font-bold text-teal-700 underline">
                   Show all projects
                 </button>

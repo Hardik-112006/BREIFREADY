@@ -12,6 +12,7 @@ from app.db.session import get_db
 from app.models.brief import BriefVersion
 from app.models.project import Project
 from app.schemas.brief import BriefVersionCreate, BriefVersionRead, BriefVersionUpdate
+from app.services import collaboration
 from app.services.analysis import update_brief
 
 router = APIRouter(prefix="/projects/{project_id}/briefs", tags=["Briefs"])

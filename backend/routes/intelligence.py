@@ -132,6 +132,7 @@ def generate_brief(
 ) -> BriefVersionRead:
     """Create a new brief version from checked data."""
     project = assert_project_owner(db, payload.project_id, user)
+    collaboration.require_step2_unlocked(project)
     return BriefVersionRead.model_validate(analysis.generate_brief(db, project, payload.title))
 
 

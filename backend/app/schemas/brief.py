@@ -29,6 +29,7 @@ class BriefVersionRead(BaseModel):
     title: str
     content_markdown: str
     mutual_understanding_score: float
+    is_locked: bool = False
     status: str
     created_at: datetime
     updated_at: datetime

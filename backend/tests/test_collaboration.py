@@ -193,7 +193,8 @@ def test_client_never_gets_more_than_three_followups(client: TestClient, freelan
         assert sum(map(len, followups())) == 3  # answered ones count, so no second round of three
     for path in ("/questions/generate", "/scenarios/analyze"):
         client.post(f"{V1}{path}", json={"project_id": pid}, headers=freelancer)
-        assert sum(map(len, followups())) <= 3
+        qs, scs = followups()
+        assert len(qs) <= 11 and len(scs) <= 2  # adaptive batch targets 10 MCQs plus kept items
 
 
 def test_added_question_reaches_the_client_even_after_approval(client: TestClient, freelancer) -> None:

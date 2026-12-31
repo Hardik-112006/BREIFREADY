@@ -79,6 +79,10 @@ vi.mock('../services/briefService', () => ({
     }),
     create: vi.fn().mockResolvedValue({ data: {} }),
   },
+  feasibilityService: {
+    list: vi.fn().mockResolvedValue({ data: [] }),
+    create: vi.fn().mockResolvedValue({ data: {} }),
+  },
 }));
 
 vi.mock('reactflow', () => ({
@@ -161,7 +165,8 @@ describe('Pages, Navigation, and API States', () => {
       </AppLayout>,
       '/projects/1/requirements'
     );
-    expect(screen.getAllByText('Evidence Viewer').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Stage 01 – Requirement Analysis').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Stage 03 – Build').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Mutual Understanding').length).toBeGreaterThan(0);
     expect(screen.getAllByText('ScopeGuard').length).toBeGreaterThan(0);
   });

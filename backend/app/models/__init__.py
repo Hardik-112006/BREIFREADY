@@ -6,10 +6,11 @@ from app.models.feasibility import ApprovedScope, FeasibilityAssessment, ScopeCh
 from app.models.plan import DevelopmentPlan
 from app.models.project import Project, ProjectRequest
 from app.models.requirement import Evidence, Question, Requirement, Scenario
-from app.models.user import User
+from app.models.user import PasswordResetToken, User
 
 __all__ = [
     "User",
+    "PasswordResetToken",
     "Project",
     "ProjectRequest",
     "Requirement",

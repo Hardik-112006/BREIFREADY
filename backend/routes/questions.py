@@ -11,6 +11,7 @@ from app.db.session import get_db
 from app.models.requirement import Question
 from app.models.user import User
 from app.schemas.question import QuestionCreate, QuestionRead, QuestionUpdate
+from app.services.analysis import sync_requirement_from_answer
 from validators.request_validators import assert_project_owner
 
 router = APIRouter(prefix="/api/questions", tags=["Questions (/api/questions)"])
@@ -57,10 +58,12 @@ def update_question(
     item = db.query(Question).filter(Question.id == question_id).first()
     if item is None:
         raise ResourceNotFoundError("Question", question_id)
-    assert_project_owner(db, item.project_id, current_user)
+    project = assert_project_owner(db, item.project_id, current_user)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(item, field, value)
     item.origin = "manual"  # keep human edits when the analysis is re-run
+    if payload.answer_text is not None:
+        sync_requirement_from_answer(db, project, item)
     db.commit()
     db.refresh(item)
     return QuestionRead.model_validate(item)

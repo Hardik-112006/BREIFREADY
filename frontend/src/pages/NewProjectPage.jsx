@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
@@ -6,6 +6,8 @@ import FormField from '../components/ui/FormField';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import AppLayout from '../layouts/AppLayout';
+import { authService } from '../services/authService';
+import { collaborationService } from '../services/portalService';
 import { projectService } from '../services/projectService';
 import { validateEmail, validateRequired } from '../utils/validators';
 
@@ -20,10 +22,21 @@ export default function NewProjectPage() {
     client_email: '',
     summary: '',
     raw_content: '',
+    references: '',
+    freelancer_id: '',
     source_type: 'email',
   });
+  const [freelancers, setFreelancers] = useState([]);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isClient) return;
+    authService
+      .listFreelancers()
+      .then((res) => setFreelancers(res.data || []))
+      .catch(() => setFreelancers([]));
+  }, [isClient]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -47,14 +60,28 @@ export default function NewProjectPage() {
         summary: form.summary || null,
       });
       const projectId = projRes.data.id;
-      if (form.raw_content.trim().length >= 5) {
+      const combinedRequest = [
+        form.raw_content.trim(),
+        form.references.trim() ? `References:\n${form.references.trim()}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+      if (combinedRequest.length >= 5) {
         await projectService.createRequest(projectId, {
           source_type: form.source_type,
-          raw_content: form.raw_content,
+          raw_content: combinedRequest,
           sender_name: clientName,
         });
       }
-      addToast('Project created.');
+      if (isClient) {
+        const fid = form.freelancer_id ? Number(form.freelancer_id) : null;
+        await collaborationService.submitProject(projectId, fid);
+      }
+      addToast(
+        isClient && form.freelancer_id
+          ? 'Project submitted to your selected freelancer.'
+          : 'Project created.'
+      );
       if (isClient) {
         const { data } = await projectService.list();
         const token = data.find((p) => p.id === projectId)?.client_token;
@@ -122,18 +149,47 @@ export default function NewProjectPage() {
                 placeholder="Short overview of project goals"
               />
             </FormField>
-            <FormField label={isClient ? 'Your idea (optional)' : 'Initial Client Request (optional)'} htmlFor="np-raw">
+            <FormField label={isClient ? 'Project Description & Requirements' : 'Initial Client Request (optional)'} htmlFor="np-raw">
               <textarea
                 id="np-raw"
                 rows={5}
                 value={form.raw_content}
                 onChange={(e) => setForm({ ...form, raw_content: e.target.value })}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                placeholder={isClient ? 'I want customers to order from my bakery online...' : 'Paste raw client email, Slack thread, or meeting notes...'}
+                placeholder={isClient ? 'Describe your idea, features, timeline, and budget expectations...' : 'Paste raw client email, Slack thread, or meeting notes...'}
               />
             </FormField>
+            {isClient && (
+              <>
+                <FormField label="References or Inspiration Links (optional)" htmlFor="np-refs">
+                  <textarea
+                    id="np-refs"
+                    rows={2}
+                    value={form.references}
+                    onChange={(e) => setForm({ ...form, references: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    placeholder="https://example.com, competitor notes, or brand assets..."
+                  />
+                </FormField>
+                <FormField label="Submit to Freelancer (optional)" htmlFor="np-freelancer">
+                  <select
+                    id="np-freelancer"
+                    value={form.freelancer_id}
+                    onChange={(e) => setForm({ ...form, freelancer_id: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
+                  >
+                    <option value="">Save to my projects first (share link later)</option>
+                    {freelancers.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.full_name} {f.organization ? `(${f.organization})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              </>
+            )}
             <Button type="submit" disabled={submitting}>
-              {submitting ? 'Creating...' : 'Create Project'}
+              {submitting ? 'Submitting...' : isClient && form.freelancer_id ? 'Submit Project to Freelancer' : 'Create Project'}
             </Button>
           </form>
         </Card>

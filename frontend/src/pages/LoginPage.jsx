@@ -78,6 +78,11 @@ export default function LoginPage() {
               placeholder="••••••••"
             />
           </FormField>
+          <div className="flex justify-end -mt-2">
+            <Link to="/forgot-password" className="text-xs font-semibold text-teal-600 hover:underline">
+              Forgot Password?
+            </Link>
+          </div>
           <button
             type="submit"
             disabled={submitting}

@@ -1,5 +1,7 @@
 """User management routes under /api/users."""
 
+from typing import List
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -29,3 +31,18 @@ def update_current_user(
     db.commit()
     db.refresh(current_user)
     return UserRead.model_validate(current_user)
+
+
+@router.get("/freelancers", response_model=List[UserRead])
+def list_freelancers(
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+) -> List[UserRead]:
+    """List active freelancer/developer/agency accounts for client project submission."""
+    users = (
+        db.query(User)
+        .filter(User.is_active.is_(True), User.role != "client")
+        .order_by(User.full_name.asc())
+        .all()
+    )
+    return [UserRead.model_validate(u) for u in users]

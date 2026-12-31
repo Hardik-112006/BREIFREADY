@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { Lock } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import { ErrorState, LoadingState } from '../components/ui/States';
@@ -140,7 +141,20 @@ export default function ScopeGuardPage() {
 
       {loading && <LoadingState />}
       {!loading && error && <ErrorState message={error} onRetry={load} />}
-      {!loading && !error && (
+      {!loading && !error && project && !project.build_unlocked && (
+        <Card className="border-amber-300 bg-amber-50">
+          <div className="flex items-start gap-3">
+            <Lock className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
+            <div>
+              <h2 className="text-base font-bold text-navy-900">Stage 04 – ScopeGuard is Locked</h2>
+              <p className="text-sm text-navy-800 mt-1">
+                ScopeGuard unlocks only after the client explicitly approves the final brief.
+              </p>
+            </div>
+          </div>
+        </Card>
+      )}
+      {!loading && !error && project?.build_unlocked && (
         <div className="grid lg:grid-cols-2 gap-6">
           <Card title="Approved Scope Baseline">
             <form onSubmit={handleAddScope} className="flex gap-2 mb-4">

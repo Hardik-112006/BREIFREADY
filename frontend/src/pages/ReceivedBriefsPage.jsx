@@ -21,7 +21,7 @@ export default function ReceivedBriefsPage() {
           description="When a client sends you a link, open it and accept. The project then appears here."
         />
       )}
-      {received.length > 0 && <ProjectCards projects={received} linkFor={(p) => `/projects/${p.id}/brief`} />}
+      {received.length > 0 && <ProjectCards projects={received} linkFor={(p) => `/projects/${p.id}/requirements`} />}
     </AppLayout>
   );
 }

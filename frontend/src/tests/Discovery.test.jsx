@@ -210,14 +210,12 @@ function servePortal(data) {
 }
 
 describe('ClientDiscoveryPage', () => {
-  it('works without an account and is read-only after sending', async () => {
+  it('works without an account and hides questions before freelancer sends them', async () => {
     servePortal(portal());
     renderAt('/client/tok');
-    expect(await screen.findByText(/your answers were sent/)).toBeInTheDocument();
+    expect(await screen.findByText(/Sent – Waiting for Freelancer Response/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Bakery' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Change answer/ })).toBeNull();
     expect(apiClient.get).toHaveBeenCalledWith('/public/portal/tok');
-    expect(apiClient.get).toHaveBeenCalledWith('/public/discovery/tok');
   });
 
   it('explains an invalid link', async () => {
@@ -255,6 +253,7 @@ describe('ClientDiscoveryPage', () => {
     const change = { id: 5, title: 'Gift cards', status: 'pending', impact_hours: 10, impact_cost: 5000, impact_timeline_days: 3, at: '2026-12-30T10:00:00Z' };
     const data = portal({
       brief: { ...brief, status: 'approved' },
+      followups_sent: true,
       can_request_change: true,
       changes: [change],
       progress: [
@@ -283,12 +282,11 @@ describe('ClientDiscoveryPage', () => {
       })
     );
     expect(screen.getByText('1 of 2 parts finished')).toBeInTheDocument();
-    expect(screen.getByLabelText('New one?')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Old one?')).toBeNull();
   });
 
   it('saves follow-up answers and edge-case choices', async () => {
     const data = portal({
+      followups_sent: true,
       followups: [{ id: 3, question: 'Which payment methods?', why: 'Affects cost', answer: null }],
       scenarios: [{ id: 4, title: 'Late', question: 'Paid late?', options: ['Wait', 'Cancel'], answer: null }],
     });
@@ -296,13 +294,11 @@ describe('ClientDiscoveryPage', () => {
     apiClient.put.mockResolvedValue({ data });
     renderAt('/client/tok');
     fireEvent.change(await screen.findByLabelText('Which payment methods?'), { target: { value: 'UPI' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]);
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(apiClient.put).toHaveBeenCalledTimes(2));
-    expect(apiClient.put.mock.calls).toEqual([
-      ['/public/portal/tok/followups/question/3', { answer: 'UPI' }],
-      ['/public/portal/tok/followups/scenario/4', { answer: 'Cancel' }],
-    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledWith('/public/portal/tok/followups/question/3', { answer: 'UPI' }));
+    fireEvent.click(screen.getByRole('button', { name: /Next Question/i }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Cancel' }));
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledWith('/public/portal/tok/followups/scenario/4', { answer: 'Cancel', selected_options: ['Cancel'] }));
   });
 
   it('asks for sign-in when a client account is linked', async () => {

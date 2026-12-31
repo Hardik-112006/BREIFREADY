@@ -40,7 +40,7 @@ export default function ProjectCards({ projects, linkFor, actionsFor }) {
             <div>
               <div className="flex items-start justify-between gap-2">
                 <h2 className="text-lg font-bold text-navy-900">{project.title}</h2>
-                <StatusBadge value={project.status} />
+                <StatusBadge value={project.workflow_status || project.status} />
               </div>
               <p className="text-xs font-medium text-navy-700 mt-0.5">
                 {project.my_role === 'client' ? 'Freelancer' : 'Client'}: {other || 'not linked yet'}
@@ -64,6 +64,19 @@ export default function ProjectCards({ projects, linkFor, actionsFor }) {
                       : ''}
                   {project.next_step.text}
                 </p>
+              )}
+              {project.delivery_status === 'sent' && project.delivery_url && (
+                <div className="mt-3 rounded-lg bg-lime-400/25 border border-lime-500/40 px-3 py-2 text-xs text-navy-900">
+                  <span className="font-bold">Delivered Website: </span>
+                  <a
+                    href={project.delivery_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-teal-800 underline break-all"
+                  >
+                    {project.delivery_url}
+                  </a>
+                </div>
               )}
               {actions.length > 0 && (
                 <div className="mt-4 grid grid-cols-2 gap-2">

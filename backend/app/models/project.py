@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -48,6 +48,31 @@ class Project(TimestampMixin, Base):
     followups_sent_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )  # the client sees follow-up questions only after this is set
+    followups_submitted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )  # set when client explicitly submits their follow-up answers
+    client_comments: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    scenario_tested_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    question_round: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
+    step1_verified_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    workflow_status: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    build_completed: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
+    build_completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    build_completed_by_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL", name="fk_projects_build_completed_by_id"),
+        nullable=True,
+    )
+    delivery_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    delivery_status: Mapped[str] = mapped_column(
+        String(30), default="pending", server_default="pending", nullable=False
+    )
+    delivered_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     def is_workspace_member(self, user_id: int) -> bool:
         """The creator and the freelancer use the workspace. A linked client uses the client page."""

@@ -39,14 +39,98 @@ def progress(project: Project) -> List[Dict[str, Any]]:
     ]
 
 
+def _phase_items(phase: Dict[str, Any]) -> List[Dict[str, Any]]:
+    tasks = phase.get("tasks") or []
+    if tasks:
+        return tasks
+    return phase.get("work") or []
+
+
+def plan_stats(plan: Optional[DevelopmentPlan]) -> Dict[str, Any]:
+    """Compute completed, pending, total tasks and overall completion."""
+    if plan is None or not plan.phases:
+        return {
+            "total_tasks": 0,
+            "completed_tasks": 0,
+            "pending_tasks": 0,
+            "progress_percent": 0,
+            "all_completed": False,
+        }
+    total = 0
+    completed = 0
+    all_phases_done = True
+    for phase in plan.phases:
+        p_status = phase.get("status", TODO)
+        if p_status != DONE:
+            all_phases_done = False
+        items = _phase_items(phase)
+        if not items:
+            total += 1
+            if p_status == DONE:
+                completed += 1
+        else:
+            for item in items:
+                total += 1
+                if item.get("done", p_status == DONE):
+                    completed += 1
+    pct = round(100 * completed / total) if total else 0
+    return {
+        "total_tasks": total,
+        "completed_tasks": completed,
+        "pending_tasks": max(0, total - completed),
+        "progress_percent": pct,
+        "all_completed": total > 0 and completed == total and all_phases_done,
+    }
+
+
+def is_plan_completed(project: Project) -> bool:
+    """Return True only when a Build Plan exists and every task and milestone is completed."""
+    return bool(project.development_plan and plan_stats(project.development_plan)["all_completed"])
+
+
 def set_phase_status(db: Session, project: Project, key: str, status: str) -> None:
     """The freelancer reports progress. The client sees it on their page."""
     plan = project.development_plan
     if plan is None or key not in {p["key"] for p in plan.phases}:
         raise ResourceNotFoundError("Phase", key)
     now = utc_now().isoformat()
-    # A new list, because changes inside a JSON value are not noticed.
-    plan.phases = [{**p, "status": status, "changed_at": now} if p["key"] == key else p for p in plan.phases]
+    updated_phases = []
+    for p in plan.phases:
+        if p["key"] != key:
+            updated_phases.append(p)
+            continue
+        new_p = {**p, "status": status, "changed_at": now}
+        if status in (DONE, TODO):
+            flag = status == DONE
+            if new_p.get("tasks"):
+                new_p["tasks"] = [{**t, "done": flag} for t in new_p["tasks"]]
+            if new_p.get("work"):
+                new_p["work"] = [{**w, "done": flag} for w in new_p["work"]]
+        updated_phases.append(new_p)
+    plan.phases = updated_phases
+    db.commit()
+
+
+def set_task_status(db: Session, project: Project, key: str, task_index: int, done: bool) -> None:
+    """Toggle an individual task inside a Build Plan phase and sync the phase status."""
+    plan = project.development_plan
+    if plan is None or key not in {p["key"] for p in plan.phases}:
+        raise ResourceNotFoundError("Phase", key)
+    now = utc_now().isoformat()
+    updated_phases = []
+    for p in plan.phases:
+        if p["key"] != key:
+            updated_phases.append(p)
+            continue
+        field = "tasks" if (p.get("tasks") or []) else "work"
+        items = list(p.get(field) or [])
+        if task_index < 0 or task_index >= len(items):
+            raise ResourceNotFoundError("Task", task_index)
+        items[task_index] = {**items[task_index], "done": bool(done)}
+        done_count = sum(1 for item in items if item.get("done", p.get("status") == DONE))
+        new_status = DONE if done_count == len(items) else IN_PROGRESS if done_count > 0 else TODO
+        updated_phases.append({**p, field: items, "status": new_status, "changed_at": now})
+    plan.phases = updated_phases
     db.commit()
 
 
@@ -69,10 +153,21 @@ def plan_view(project: Project, ai_error: Optional[str] = None) -> Dict[str, Any
     plan, brief = project.development_plan, _approved_brief(project)
     data: Dict[str, Any] = {"approved_version": brief.version_number if brief else None, "plan": None}
     if plan:
+        stats = plan_stats(plan)
+        enriched_phases = []
+        for p in plan.phases:
+            p_status = p.get("status", TODO)
+            tasks = [{**t, "done": t.get("done", p_status == DONE)} for t in (p.get("tasks") or [])]
+            work = [{**w, "done": w.get("done", p_status == DONE)} for w in (p.get("work") or [])]
+            enriched_phases.append({"status": p_status, **p, "tasks": tasks, "work": work})
         data["plan"] = {
-            "phases": [{"status": TODO, **p} for p in plan.phases], "total_hours": plan.total_hours, "total_weeks": plan.total_weeks,
-            "source": plan.source, "outdated": is_outdated(project),
+            "phases": enriched_phases,
+            "total_hours": plan.total_hours,
+            "total_weeks": plan.total_weeks,
+            "source": plan.source,
+            "outdated": is_outdated(project),
             "updated_at": plan.updated_at,
+            **stats,
         }
         data["ai_error"] = ai_error
     return data

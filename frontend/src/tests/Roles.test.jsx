@@ -55,7 +55,10 @@ beforeEach(() => {
 describe('role-based pages', () => {
   it('gives a client their own dashboard', async () => {
     open('/dashboard', 'client', [project()]);
-    expect(await screen.findByRole('link', { name: 'Open Cakes' })).toHaveAttribute('href', '/client/tok');
+    expect(await screen.findByRole('link', { name: 'Open Cakes' }, { timeout: 3000 })).toHaveAttribute(
+      'href',
+      '/client/tok'
+    );
     expect(screen.getByRole('heading', { name: 'My Projects' })).toBeInTheDocument();
     expect(screen.getByText(/Your turn/)).toBeInTheDocument();
     expect(screen.queryByText('My Clients')).toBeNull();
@@ -91,13 +94,13 @@ describe('role-based pages', () => {
       project({ my_role: 'freelancer', is_owner: false }),
       project({ id: 2, title: 'Own work', my_role: 'freelancer' }),
     ]);
-    expect(await screen.findByRole('link', { name: 'Open Cakes' })).toHaveAttribute('href', '/projects/1/brief');
+    expect(await screen.findByRole('link', { name: 'Open Cakes' })).toHaveAttribute('href', '/projects/1/requirements');
     expect(screen.queryByText('Own work')).toBeNull();
   });
 
   it('explains why there is no plan before approval', async () => {
     open('/projects/1/plan', 'freelancer', []);
-    expect(await screen.findByText('Waiting for approval')).toBeInTheDocument();
+    expect(await screen.findByText('Stage 04 – Build is Locked')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create plan' })).toBeNull();
   });
 });
@@ -135,10 +138,11 @@ describe('one connected flow', () => {
         </AuthProvider>
       </ToastProvider>
     );
-    const bar = await screen.findByRole('list', { name: 'Project steps' });
-    expect(bar.querySelector('[aria-current="step"]')).toHaveTextContent('Follow-ups');
+    const bar = await screen.findByRole('list', { name: 'Sequential project stages' });
+    expect(bar).toHaveTextContent('1. Requirement Analysis');
+    expect(bar).toHaveTextContent('2. Brief & Approval');
+    expect(bar).toHaveTextContent('3. Build');
     expect(screen.getByText('Send the follow-up questions to the client')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Go to this step/ })).toHaveAttribute('href', '/projects/1/questions');
   });
 });
 

@@ -25,6 +25,9 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "sqlite:///./briefready_dev.db"
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    FRONTEND_URL: str = "http://localhost:5174"
+    RESEND_API_KEY: str = ""
+    RESET_TOKEN_EXPIRE_MINUTES: int = 30
 
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.8-flash"

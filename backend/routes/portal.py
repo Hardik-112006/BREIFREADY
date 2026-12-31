@@ -13,7 +13,18 @@ from app.models.brief import BriefVersion
 from app.models.discovery import DiscoverySession
 from app.models.project import Project
 from app.models.user import User
-from app.schemas.portal import ChangeDecisionIn, ChangeRequestIn, ClientDecisionIn, FollowupAnswerIn, PhaseStatusIn
+from app.schemas.portal import (
+    ChangeDecisionIn,
+    ChangeRequestIn,
+    ClientDecisionIn,
+    DeliveryIn,
+    FollowupAnswerIn,
+    FollowupSubmitIn,
+    PhaseStatusIn,
+    ProjectCard,
+    ProjectSubmitIn,
+    TaskStatusIn,
+)
 from app.services import collaboration as collab
 from app.services import plan as plans
 from app.services.discovery import service as discovery
@@ -55,7 +66,28 @@ def answer_followup(
     if kind not in ("question", "scenario"):
         raise ResourceNotFoundError("Follow-up", kind)
     collab.require_client_writer(session, user)
-    collab.answer_followup(db, session, kind, item_id, payload.answer)
+    collab.answer_followup(
+        db,
+        session,
+        kind,
+        item_id,
+        payload.answer,
+        selected_options=payload.selected_options,
+        comment=payload.comment,
+    )
+    return collab.portal_state(session, user)
+
+
+@router.post("/public/portal/{token}/followups/submit")
+def submit_followups(
+    payload: FollowupSubmitIn,
+    session: DiscoverySession = Depends(shared_session),
+    db: Session = Depends(get_db),
+    user: Optional[User] = Depends(get_optional_user),
+) -> Dict[str, Any]:
+    """Client submits follow-up answers and optional comments."""
+    collab.require_client_writer(session, user)
+    collab.submit_followups(db, session, user, payload.comments)
     return collab.portal_state(session, user)
 
 
@@ -123,6 +155,18 @@ def create_invite(
     return {"invite_token": collab.create_invite(db, project, user)}
 
 
+@router.post("/projects/{project_id}/step1/verify")
+def verify_step1(
+    project: Project = Depends(get_owned_project),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> Dict[str, Any]:
+    """Freelancer verifies Step 1 (Requirement Analysis & 2 question rounds) to unlock Step 2."""
+    collab.require_role(project, user, collab.FREELANCER, "Only the freelancer can verify Step 1.")
+    updated = collab.verify_step1(db, project)
+    return collab.project_card(updated, user)
+
+
 @router.delete("/projects/{project_id}/freelancer-invite", status_code=status.HTTP_204_NO_CONTENT)
 def cancel_invite(
     project: Project = Depends(get_owned_project), db: Session = Depends(get_db),
@@ -159,8 +203,15 @@ def accept_invite(
 # --- Freelancer workspace ---
 
 
+def _freelancer_project(
+    project: Project = Depends(get_owned_project), user: User = Depends(get_current_user)
+) -> Project:
+    collab.require_role(project, user, collab.FREELANCER, "This action is only for the freelancer.")
+    return project
+
+
 @router.post("/projects/{project_id}/followups/send")
-def send_followups(project: Project = Depends(get_owned_project), db: Session = Depends(get_db)) -> Dict[str, Any]:
+def send_followups(project: Project = Depends(_freelancer_project), db: Session = Depends(get_db)) -> Dict[str, Any]:
     """Put the follow-up questions and edge cases on the client page."""
     return collab.send_followups(db, project)
 
@@ -176,22 +227,48 @@ def workspace_brief(
 
 
 @router.post("/brief/{brief_id}/send")
-def send_brief(brief: BriefVersion = Depends(workspace_brief), db: Session = Depends(get_db)) -> Dict[str, Any]:
+def send_brief(
+    brief: BriefVersion = Depends(workspace_brief),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> Dict[str, Any]:
     """Lock this version and ask the client to decide."""
+    collab.require_role(brief.project, user, collab.FREELANCER, "Only the freelancer can send the brief.")
     return collab.send_brief(db, brief)
+
+
+@router.post("/brief/{brief_id}/lock")
+def lock_brief(
+    brief: BriefVersion = Depends(workspace_brief),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> Dict[str, Any]:
+    """Lock a brief version against further edits."""
+    collab.require_role(brief.project, user, collab.FREELANCER, "Only the freelancer can lock a brief.")
+    brief.is_locked = True
+    db.commit()
+    return {"brief_id": brief.id, "is_locked": True, "status": brief.status}
+
+
+@router.post("/brief/{brief_id}/unlock")
+def unlock_brief(
+    brief: BriefVersion = Depends(workspace_brief),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> Dict[str, Any]:
+    """Unlock a draft brief version. Approved or sent briefs cannot be unlocked."""
+    collab.require_role(brief.project, user, collab.FREELANCER, "Only the freelancer can unlock a brief.")
+    if brief.status in ("approved", "sent"):
+        raise BriefReadyException("Sent or approved briefs cannot be unlocked.", 409)
+    brief.is_locked = False
+    db.commit()
+    return {"brief_id": brief.id, "is_locked": False, "status": brief.status}
 
 
 @router.get("/brief/{brief_id}/pdf")
 def workspace_brief_pdf(brief: BriefVersion = Depends(workspace_brief)) -> Response:
     """Any version as a PDF."""
     return _pdf_response(brief)
-
-
-def _freelancer_project(
-    project: Project = Depends(get_owned_project), user: User = Depends(get_current_user)
-) -> Project:
-    collab.require_role(project, user, collab.FREELANCER, "The plan is only for the freelancer.")
-    return project
 
 
 @router.get("/projects/{project_id}/plan")
@@ -216,3 +293,62 @@ def set_phase_status(
     """Report progress on a phase. The client sees it on their page."""
     plans.set_phase_status(db, project, key, payload.status)
     return plans.plan_view(project)
+
+
+@router.patch("/projects/{project_id}/plan/phases/{key}/tasks/{task_index}")
+def set_task_status(
+    key: str,
+    task_index: int,
+    payload: TaskStatusIn,
+    project: Project = Depends(_freelancer_project),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    """Toggle an individual task's completion status inside a Build Plan phase."""
+    plans.set_task_status(db, project, key, task_index, payload.done)
+    return plans.plan_view(project)
+
+
+@router.post("/projects/{project_id}/submit", response_model=ProjectCard)
+def submit_project(
+    payload: ProjectSubmitIn,
+    project: Project = Depends(get_owned_project),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> ProjectCard:
+    """Client submits a project (optionally directly to a selected freelancer)."""
+    return ProjectCard.model_validate(
+        collab.submit_project(db, project, user, payload.freelancer_id)
+    )
+
+
+@router.post("/projects/{project_id}/scenarios/mark-tested", response_model=ProjectCard)
+def mark_scenario_tested(
+    project: Project = Depends(_freelancer_project),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> ProjectCard:
+    """Record ScenarioStress execution for Stage 02."""
+    return ProjectCard.model_validate(collab.mark_scenario_tested(db, project, user))
+
+
+@router.post("/projects/{project_id}/build/complete", response_model=ProjectCard)
+def complete_build(
+    project: Project = Depends(_freelancer_project),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> ProjectCard:
+    """Freelancer marks the build completed, revealing the client delivery box."""
+    return ProjectCard.model_validate(collab.mark_build_completed(db, project, user))
+
+
+@router.post("/projects/{project_id}/delivery", response_model=ProjectCard)
+def deliver_project(
+    payload: DeliveryIn,
+    project: Project = Depends(_freelancer_project),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> ProjectCard:
+    """Freelancer sends the finished website URL to the client."""
+    return ProjectCard.model_validate(
+        collab.send_delivery(db, project, user, str(payload.website_url))
+    )

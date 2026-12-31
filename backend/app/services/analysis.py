@@ -2,7 +2,9 @@
 
 from dataclasses import asdict
 from datetime import date
+from difflib import SequenceMatcher
 import json
+import re
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import func
@@ -15,6 +17,7 @@ from agents.reality_check import RealityCheckAgent, RealityCheckInput, weeks_unt
 from agents.scenarios import ScenariosAgent, ScenariosInput
 from agents.scope_guard import ScopeGuardAgent, ScopeGuardInput
 from agents.validation import find_quote
+from validators.request_validators import detect_vague_terms
 from app.core.exceptions import BriefReadyException, ResourceNotFoundError
 from app.models.brief import ApprovalRecord, BriefVersion, ClientResponse
 from app.models.feasibility import ApprovedScope, FeasibilityAssessment, ScopeChange
@@ -26,7 +29,7 @@ from app.services.discovery.service import COMPLETED, answers_of
 from app.services.gemini_service import GeminiService
 
 ANALYSIS, MANUAL = "analysis", "manual"
-FOLLOWUP_LIMIT = 3  # questions and edge cases together, for the whole project
+FOLLOWUP_LIMIT = 10  # target 10 relevant follow-up questions per batch
 
 
 def _rows(db: Session, model, project: Project) -> List[Any]:
@@ -43,9 +46,12 @@ def collect_sources(db: Session, project: Project) -> List[Source]:
         )
         for i in engine.final_set(answers_of(project.discovery_session)) if not i["gate"]
     ]
+    requests = _rows(db, ProjectRequest, project)
     sources += [
-        Source(ref=f"Request #{r.id}", text=r.raw_content) for r in _rows(db, ProjectRequest, project)
+        Source(ref=f"Request #{r.id}", text=r.raw_content) for r in requests
     ]
+    if not requests and (project.summary or "").strip():
+        sources.append(Source(ref=f"Project Brief #{project.id}", text=project.summary.strip()))
     sources += [
         Source(ref=f"Follow-up #{q.id}", text=q.answer_text, kind="followup", question=q.question_text)
         for q in _rows(db, Question, project) if (q.answer_text or "").strip()
@@ -105,6 +111,7 @@ def run_analysis(db: Session, project: Project, gemini: GeminiService) -> Orches
         request.status = "analyzed"
     if project.status in ("draft", "in_review"):
         project.status = "in_review"
+    project.workflow_status = "Under Analysis"
     db.commit()
     return result
 
@@ -148,7 +155,7 @@ def _pick_followups(db: Session, project: Project, questions, scenarios) -> tupl
     decided = {s.title.lower() for s in _kept(db, Scenario, project)}
     questions = [q for q in questions if q.question_text.lower() not in asked]
     scenarios = [s for s in scenarios if s.title.lower() not in decided]
-    room = max(0, FOLLOWUP_LIMIT - len(asked) - len(decided))
+    room = max(0, 3 - len(asked) - len(decided))
     questions = questions[:room - 1 if scenarios and room > 1 else room]
     return questions, scenarios[:room - len(questions)]
 
@@ -235,30 +242,10 @@ def validate_requirements(db: Session, project: Project, apply: bool = False) ->
 
 
 def generate_questions(db: Session, project: Project, gemini: GeminiService) -> Dict[str, Any]:
-    """Regenerate only the follow-up questions."""
-    sources = _ready_sources(db, project)
-    reqs = _rows(db, Requirement, project)
-    agent = QuestionsAgent({"gemini": gemini})
-    payload = QuestionsInput(
-        project_id=project.id,
-        unclear_requirements=[r.title for r in reqs if r.category == "unclear"],
-        missing_requirements=[r.title for r in reqs if r.category == "missing"],
-        open_items=[
-            {"topic": s.topic, "question": s.question, "answer": s.text, "open_reason": s.open_reason}
-            for s in sources if s.open_reason
-        ],
-        conflicts=[c["message"] for c in find_conflicts(answers_of(project.discovery_session))],
-        already_asked=[
-            q.question_text for q in _rows(db, Question, project)
-            if q.origin == MANUAL or (q.answer_text or "").strip()
-        ],
-    )
-    db.commit()
-    out = agent.generate_questions(payload)
-    room = max(0, FOLLOWUP_LIMIT - len(_kept(db, Question, project)) - len(_rows(db, Scenario, project)))
-    rows = _replace_questions(db, project, out.questions[:room])
-    db.commit()
-    return {"source": out.source, "ai_error": agent.error, "items": rows}
+    """Generate up to 10 relevant adaptive MCQ follow-up questions from question_bank.json + project gaps."""
+    from app.services.adaptive_questions import generate_adaptive_batch
+
+    return generate_adaptive_batch(db, project, gemini, target_count=FOLLOWUP_LIMIT)
 
 
 def generate_scenarios(db: Session, project: Project, gemini: GeminiService) -> Dict[str, Any]:
@@ -271,7 +258,9 @@ def generate_scenarios(db: Session, project: Project, gemini: GeminiService) -> 
     )
     db.commit()
     out = agent.generate_scenarios(payload)
-    room = max(0, FOLLOWUP_LIMIT - len(_kept(db, Scenario, project)) - len(_rows(db, Question, project)))
+    kept_scenarios = len(_kept(db, Scenario, project))
+    question_count = len(_rows(db, Question, project))
+    room = max(1, 3 - kept_scenarios - min(2, question_count))
     rows = _replace_scenarios(db, project, out.scenarios[:room])
     db.commit()
     return {"source": out.source, "ai_error": agent.error, "items": rows}
@@ -400,7 +389,9 @@ def generate_brief(db: Session, project: Project, title: Optional[str] = None) -
 
 
 def update_brief(db: Session, brief: BriefVersion, data: Dict[str, Any]) -> BriefVersion:
-    """Edit a draft. Once the client has seen a version it is locked, so a decision always fits its text."""
+    """Edit a draft. Once locked or sent to the client, edits are blocked."""
+    if brief.is_locked:
+        raise BriefReadyException("This brief version is locked and cannot be edited.", 409)
     if brief.status != "draft":
         raise BriefReadyException("This version was already sent to the client. Save a new version instead.", 409)
     for name, value in data.items():
@@ -409,6 +400,123 @@ def update_brief(db: Session, brief: BriefVersion, data: Dict[str, Any]) -> Brie
     db.commit()
     db.refresh(brief)
     return brief
+
+
+_UNDECIDED_ANS = re.compile(
+    r"^(not sure|not decided|undecided|tbd|idk|maybe|don'?t know|no idea|n/a)\b",
+    re.I,
+)
+
+
+def _is_clear_clarification(answer: str) -> tuple[bool, List[str]]:
+    """Return (is_clear, vague_terms). Vague or undecided answers stay Unclear."""
+    text = (answer or "").strip()
+    if len(text) < 2 or _UNDECIDED_ANS.match(text):
+        return False, []
+    vague = detect_vague_terms(text)
+    if vague:
+        return False, vague
+    # Single-word generic answers without concrete detail stay unclear unless they are explicit choices
+    if len(text.split()) == 1 and text.lower() in {"yes", "no", "ok", "good", "nice"}:
+        return False, []
+    return True, []
+
+
+def sync_requirement_from_answer(
+    db: Session, project: Project, question: Question
+) -> Optional[Requirement]:
+    """Update or promote the linked requirement when a client answers a clarification question."""
+    answer = (question.answer_text or "").strip()
+    if not answer:
+        return None
+
+    is_clear, vague = _is_clear_clarification(answer)
+    req: Optional[Requirement] = None
+    if question.requirement_id:
+        req = (
+            db.query(Requirement)
+            .filter(Requirement.id == question.requirement_id, Requirement.project_id == project.id)
+            .first()
+        )
+    if req is None:
+        # Fuzzy-match against existing unclear or missing requirements
+        q_text = f"{question.question_text} {question.rationale or ''}".lower()
+        q_tokens = set(re.findall(r"[a-z0-9]{3,}", q_text))
+        best_score, best_req = 0.0, None
+        for candidate in _rows(db, Requirement, project):
+            if candidate.category not in ("unclear", "missing"):
+                continue
+            c_text = f"{candidate.title} {candidate.description or ''}".lower()
+            c_tokens = set(re.findall(r"[a-z0-9]{3,}", c_text))
+            overlap = len(q_tokens & c_tokens) / max(1, min(len(q_tokens), len(c_tokens)))
+            seq = SequenceMatcher(None, q_text[:120], c_text[:120]).ratio()
+            score = max(overlap, seq)
+            if score > best_score:
+                best_score, best_req = score, candidate
+        if best_req is not None and best_score >= 0.35:
+            req = best_req
+            question.requirement_id = req.id
+
+    if req is None:
+        if not is_clear:
+            return None
+        req = Requirement(
+            project_id=project.id,
+            title=question.question_text[:200],
+            description=answer,
+            category="confirmed",
+            priority="medium",
+            confidence_score=0.85,
+            status="confirmed",
+            origin="manual",
+        )
+        db.add(req)
+        db.flush()
+        question.requirement_id = req.id
+    else:
+        if is_clear and req.category in ("unclear", "missing"):
+            req.category = "confirmed"
+            req.status = "confirmed"
+            req.confidence_score = max(req.confidence_score or 0.0, 0.9)
+        elif not is_clear and req.category == "missing":
+            req.category = "unclear"
+
+    src_ref = f"Question #{question.id} Answer"
+    existing_ev = (
+        db.query(Evidence)
+        .filter(
+            Evidence.project_id == project.id,
+            Evidence.requirement_id == req.id,
+            Evidence.source_reference == src_ref,
+        )
+        .first()
+    )
+    if existing_ev:
+        existing_ev.quote_text = answer
+        existing_ev.vague_terms = ", ".join(vague) or None
+        existing_ev.validation_notes = (
+            "Client clarification verified." if is_clear else "Answer remains vague or undecided."
+        )
+        existing_ev.status = "verified" if is_clear else "pending"
+    else:
+        db.add(
+            Evidence(
+                project_id=project.id,
+                requirement_id=req.id,
+                quote_text=answer,
+                source_reference=src_ref,
+                vague_terms=", ".join(vague) or None,
+                validation_notes=(
+                    "Client clarification verified."
+                    if is_clear
+                    else "Answer remains vague or undecided."
+                ),
+                status="verified" if is_clear else "pending",
+                origin="manual",
+            )
+        )
+    db.flush()
+    return req
 
 
 def record_approval(db: Session, project: Project, data: Dict[str, Any]) -> ApprovalRecord:
@@ -423,12 +531,20 @@ def record_approval(db: Session, project: Project, data: Dict[str, Any]) -> Appr
     record = ApprovalRecord(project_id=project.id, **data)
     brief.status = data["decision"]
     if data["decision"] == "approved":
+        brief.is_locked = True
         project.status = "approved"
+        project.workflow_status = "Approved"
         locked = {s.scope_title.lower() for s in _rows(db, ApprovedScope, project)}
         for req in _rows(db, Requirement, project):
             if req.category == "confirmed" and req.title.lower() not in locked:
                 locked.add(req.title.lower())
                 db.add(ApprovedScope(project_id=project.id, scope_title=req.title, scope_details=req.description))
+    elif data["decision"] == "changes_requested":
+        project.status = "changes_requested"
+        project.workflow_status = "Changes Requested"
+    elif data["decision"] == "rejected":
+        project.status = "rejected"
+        project.workflow_status = "Declined"
     db.add(record)
     db.commit()
     db.refresh(record)

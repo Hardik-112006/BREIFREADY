@@ -82,13 +82,6 @@ def test_api_routers_end_to_end_crud(client: TestClient) -> None:
     )
     assert feasibility.status_code == 201
 
-    scope_item = client.post(
-        f"/api/scope/approved?project_id={pid}",
-        json={"scope_title": "Contacts Sync MVP"},
-        headers=headers,
-    )
-    assert scope_item.status_code == 201
-
     brief = client.post(
         f"/api/briefs?project_id={pid}",
         json={
@@ -113,6 +106,13 @@ def test_api_routers_end_to_end_crud(client: TestClient) -> None:
     )
     assert approval.status_code == 201
     assert approval.json()["decision"] == "approved"
+
+    scope_item = client.post(
+        f"/api/scope/approved?project_id={pid}",
+        json={"scope_title": "Contacts Sync MVP"},
+        headers=headers,
+    )
+    assert scope_item.status_code == 201
 
 
 def test_gemini_service_without_key_reports_and_refuses() -> None:

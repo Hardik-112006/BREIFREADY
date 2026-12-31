@@ -16,9 +16,9 @@ from app.models.feasibility import ApprovedScope, ScopeChange
 from app.models.project import Project
 from app.models.requirement import Question, Requirement, Scenario
 from app.models.user import User
-from app.services.analysis import ANALYSIS as FROM_AI, record_approval
+from app.services.analysis import ANALYSIS as FROM_AI, record_approval, sync_requirement_from_answer
 from app.services.discovery import service as discovery
-from app.services.plan import DONE, IN_PROGRESS, is_outdated, progress
+from app.services.plan import DONE, IN_PROGRESS, is_outdated, is_plan_completed, progress
 
 CLIENT, FREELANCER = "client", "freelancer"
 DRAFT, SENT, APPROVED = "draft", "sent", "approved"
@@ -52,7 +52,7 @@ def require_role(project: Project, user: User, role: str, message: str) -> None:
 
 def create_project(db: Session, user: User, data: Dict[str, Any]) -> Project:
     """Create a project on the creator's side. A client also gets their client page straight away."""
-    project = Project(owner_id=user.id, **data)
+    project = Project(owner_id=user.id, workflow_status="Project Submitted", **data)
     if user.role == CLIENT:
         project.client_id, project.client_email = user.id, user.email
     else:
@@ -62,6 +62,114 @@ def create_project(db: Session, user: User, data: Dict[str, Any]) -> Project:
     if user.role == CLIENT:
         discovery.share(db, discovery.get_session(db, project))
     return project
+
+
+def is_build_unlocked(project: Project) -> bool:
+    """Build stage (Development Plan & ScopeGuard) unlocks only after explicit brief approval."""
+    if project.status == "rejected" or project.workflow_status == "Declined":
+        return False
+    return project.status == APPROVED or any(b.status == APPROVED for b in project.brief_versions)
+
+
+def stage_gates(project: Project) -> Dict[str, Any]:
+    """Strict 3-stage sequential workflow gates for the freelancer workspace."""
+    has_requirements = bool(project.requirements)
+    initial_scenario_tested = project.scenario_tested_at is not None
+    q_round = project.question_round or 0
+    answered_count = sum(bool((q.answer_text or "").strip()) for q in project.questions)
+    round1_completed = (q_round >= 1 and (project.followups_submitted_at is not None or q_round >= 2 or answered_count > 0))
+    round2_completed = q_round >= 2 and (project.followups_submitted_at is not None or answered_count > 0)
+    step1_verified = project.step1_verified_at is not None
+    s3_done = is_build_unlocked(project)
+    return {
+        "stage1_done": step1_verified,
+        "stage2_unlocked": step1_verified,
+        "stage2_done": s3_done,
+        "stage3_unlocked": s3_done,
+        "stage4_unlocked": s3_done,
+        "question_round": q_round,
+        "step1_verified": step1_verified,
+        "step1_checklist": {
+            "has_requirements": has_requirements,
+            "initial_scenario_tested": initial_scenario_tested,
+            "round1_completed": round1_completed,
+            "round2_completed": round2_completed,
+            "step1_verified": step1_verified,
+        },
+    }
+
+
+def verify_step1(db: Session, project: Project) -> Project:
+    """Verify Step 1 (Requirement Analysis & 2 question rounds) and unlock Step 2."""
+    gates = stage_gates(project)
+    checklist = gates["step1_checklist"]
+    missing = []
+    if not checklist["has_requirements"]:
+        missing.append("Run Requirement Analysis")
+    if not checklist["initial_scenario_tested"]:
+        missing.append("Run ScenarioStress")
+    if not checklist["round1_completed"]:
+        missing.append("Complete Initial 10-question round with client")
+    if not checklist["round2_completed"]:
+        missing.append("Generate and complete the mandatory Follow-up question round with client")
+    if missing:
+        raise BriefReadyException(
+            f"Cannot complete Step 1 yet. Remaining: {'; '.join(missing)}.",
+            409,
+        )
+    project.step1_verified_at = utc_now()
+    project.workflow_status = "Under Review"
+    db.commit()
+    db.refresh(project)
+    return project
+
+
+def require_step2_unlocked(project: Project) -> None:
+    """Block Step 2 brief generation on client-freelancer projects until Step 1 is verified."""
+    is_two_sided = (
+        project.client_id is not None
+        and project.freelancer_id is not None
+        and project.client_id != project.freelancer_id
+    )
+    if is_two_sided and project.step1_verified_at is None and not project.brief_versions:
+        raise BriefReadyException(
+            "Step 2 (Brief & Approval) is locked until Step 1 (Requirement Analysis, 2 question rounds, ScenarioStress, and verification) is completed.",
+            409,
+        )
+
+
+def compute_workflow_status(project: Project) -> str:
+    """Return the human-readable workflow status along the 9-stage lifecycle."""
+    briefs = _briefs(project)
+    latest = briefs[-1] if briefs else None
+    if project.status == "rejected" or (latest and latest.status == "rejected"):
+        return "Declined"
+    if project.status == APPROVED or any(b.status == APPROVED for b in briefs):
+        return "Approved"
+    if project.status == "changes_requested" or (latest and latest.status == "changes_requested"):
+        return "Changes Requested"
+    if latest and latest.status == SENT:
+        return "Mutual Review"
+    if project.workflow_status in (
+        "Project Submitted",
+        "Under Analysis",
+        "Questions Pending",
+        "Client Responded",
+        "Under Review",
+        "Changes Requested",
+        "Mutual Review",
+        "Approved",
+        "Declined",
+    ):
+        return project.workflow_status
+    if has_new_answers(project):
+        return "Under Review"
+    if project.followups_sent_at is not None:
+        answered = sum(bool((ans or "").strip()) for ans, _ in _followups(project))
+        return "Client Responded" if answered else "Questions Pending"
+    if project.requirements:
+        return "Under Analysis"
+    return "Project Submitted"
 
 
 def list_projects(db: Session, user: User) -> List[Dict[str, Any]]:
@@ -84,8 +192,23 @@ def project_card(project: Project, user: User) -> Dict[str, Any]:
         "my_role": role,
         "is_owner": project.owner_id == user.id,
         "client_linked": project.client_id is not None,
+        "freelancer_id": project.freelancer_id,
         "freelancer_name": project.freelancer.full_name if project.freelancer else None,
         "client_token": session.share_token if role == CLIENT and session else None,
+        "workflow_status": compute_workflow_status(project),
+        "stage_gates": stage_gates(project),
+        "question_round": project.question_round or 0,
+        "step1_verified": project.step1_verified_at is not None,
+        "followups_sent": project.followups_sent_at is not None,
+        "followups_submitted": project.followups_submitted_at is not None,
+        "client_comments": project.client_comments,
+        "build_unlocked": is_build_unlocked(project),
+        "scenario_tested": project.scenario_tested_at is not None,
+        "build_completed": bool(project.build_completed),
+        "build_completed_at": project.build_completed_at,
+        "delivery_url": project.delivery_url,
+        "delivery_status": project.delivery_status or "pending",
+        "delivered_at": project.delivered_at,
         "next_step": next_step(project),
         "steps": steps(project),
         "has_new_answers": has_new_answers(project),
@@ -124,6 +247,10 @@ def activity(project: Project) -> List[Dict[str, Any]]:
                 datetime.fromisoformat(phase["changed_at"]),
                 f"{phase['title']}: {'finished' if phase['status'] == DONE else 'work started'}",
             ))
+    if project.build_completed_at:
+        events.append((project.build_completed_at, "Project build marked completed"))
+    if project.delivered_at and project.delivery_url:
+        events.append((project.delivered_at, f"Website delivered to client: {project.delivery_url}"))
     # SQLite returns times without a zone. They are stored in UTC.
     dated = [(at if at.tzinfo else at.replace(tzinfo=timezone.utc), text) for at, text in events if at]
     return [{"at": at, "text": text} for at, text in sorted(dated, key=lambda e: e[0], reverse=True)]
@@ -149,8 +276,13 @@ def _unanswered(project: Project) -> int:
 
 
 def _is_visible(project: Project, row: Any) -> bool:
-    """AI follow-ups wait until they are sent. What a person wrote or answered is on the client page."""
-    return project.followups_sent_at is not None or row.origin != FROM_AI
+    """Follow-ups stay hidden until sent, except already-answered items or post-brief manual questions."""
+    if project.followups_sent_at is not None:
+        return True
+    if row.origin == FROM_AI:
+        return False
+    answered = bool((getattr(row, "answer_text", None) or getattr(row, "client_decision", None) or "").strip())
+    return answered or bool(project.brief_versions)
 
 
 def _open_for_client(project: Project) -> List[Any]:
@@ -258,6 +390,8 @@ def send_followups(db: Session, project: Project) -> Dict[str, Any]:
     if not project.questions and not project.scenarios:
         raise BriefReadyException("There are no follow-up questions yet. Run the analysis first.", 409)
     project.followups_sent_at = utc_now()
+    project.followups_submitted_at = None
+    project.workflow_status = "Questions Pending"
     token = discovery.share(db, discovery.get_session(db, project))
     db.commit()
     return {"share_token": token, "unanswered": _unanswered(project)}
@@ -271,6 +405,8 @@ def send_brief(db: Session, brief: BriefVersion) -> Dict[str, Any]:
     if brief.status != DRAFT:
         raise BriefReadyException("This version was already sent.", 409)
     brief.status = SENT
+    brief.is_locked = True
+    project.workflow_status = "Mutual Review"
     token = discovery.share(db, discovery.get_session(db, project))
     db.commit()
     return {"share_token": token, "brief_id": brief.id, "status": brief.status}
@@ -313,21 +449,110 @@ def require_client_writer(session: DiscoverySession, user: Optional[User]) -> No
         raise PermissionDeniedError("Sign in with the client account linked to this project to continue.")
 
 
-def _options(scenario: Scenario) -> List[str]:
+def _json_list(raw: Optional[str]) -> List[str]:
     try:
-        options = json.loads(scenario.available_options or "[]")
+        items = json.loads(raw or "[]")
     except ValueError:
         return []
-    return [str(o) for o in options] if isinstance(options, list) else []
+    return [str(o) for o in items] if isinstance(items, list) else []
+
+
+def _json_options(raw: Optional[str]) -> List[Any]:
+    try:
+        items = json.loads(raw or "[]")
+    except ValueError:
+        return []
+    return items if isinstance(items, list) else []
+
+
+def _options(scenario: Scenario) -> List[str]:
+    return _json_list(scenario.available_options)
+
+
+def _referenced_bank_ids(cond: Any) -> set[str]:
+    if not isinstance(cond, dict):
+        return set()
+    if "q" in cond:
+        return {str(cond["q"])}
+    ids: set[str] = set()
+    for key in ("all", "any"):
+        for sub in cond.get(key) or []:
+            ids.update(_referenced_bank_ids(sub))
+    if "not" in cond:
+        ids.update(_referenced_bank_ids(cond["not"]))
+    return ids
+
+
+def _bank_states(questions: List[Question]) -> tuple[Dict[str, set[str]], set[str]]:
+    from app.services.discovery import engine as discovery_engine
+
+    bank_idx = discovery_engine.question_index()
+    states: Dict[str, set[str]] = {}
+    present_ids: set[str] = set()
+    for q in questions:
+        if not q.bank_question_id:
+            continue
+        qid = str(q.bank_question_id)
+        present_ids.add(qid)
+        sel = _json_list(q.selected_options)
+        if sel:
+            states[qid] = set(sel)
+            continue
+        if q.answer_text:
+            ans_lower = q.answer_text.strip().lower()
+            matched_keys: set[str] = set()
+            bank_q = bank_idx.get(qid) or {}
+            for opt in bank_q.get("options") or []:
+                if isinstance(opt, dict):
+                    key = str(opt.get("key", ""))
+                    label = str(opt.get("label", "")).strip().lower()
+                    if key.lower() == ans_lower or (label and label in ans_lower):
+                        matched_keys.add(key)
+            if matched_keys:
+                states[qid] = matched_keys
+    return states, present_ids
+
+
+def _condition_met(
+    question: Question,
+    answers_by_id: Dict[int, Optional[str]],
+    bank_states: Optional[Dict[str, set[str]]] = None,
+    present_bank_ids: Optional[set[str]] = None,
+    bank_idx: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> bool:
+    if question.condition_question_id:
+        parent_ans = (answers_by_id.get(question.condition_question_id) or "").strip().lower()
+        expected = (question.condition_expected_answer or "").strip().lower()
+        if not expected:
+            if not parent_ans:
+                return False
+        elif not (parent_ans == expected or expected in parent_ans):
+            return False
+
+    if question.bank_question_id and bank_idx and bank_states is not None and present_bank_ids is not None:
+        bank_q = bank_idx.get(str(question.bank_question_id))
+        if bank_q and bank_q.get("ask_if"):
+            ref_ids = _referenced_bank_ids(bank_q["ask_if"])
+            if ref_ids and ref_ids.issubset(present_bank_ids):
+                from app.services.discovery import engine as discovery_engine
+
+                if not discovery_engine.evaluate(bank_q["ask_if"], bank_states):
+                    return False
+    return True
 
 
 def portal_state(session: DiscoverySession, user: Optional[User]) -> Dict[str, Any]:
     """Everything the client may see. Internal notes, estimates and drafts are left out."""
+    from app.services.discovery import engine as discovery_engine
+
     project = session.project
     is_client = role_in(project, user) == CLIENT
     brief = shared_brief(project)
     solo = is_solo_client(project)
     decisions = sorted(brief.approval_records, key=lambda a: a.id) if brief else []
+    answers_by_id = {item.id: item.answer_text for item in project.questions}
+    bank_states, present_bank_ids = _bank_states(project.questions)
+    bank_idx = discovery_engine.question_index()
     return {
         "project_id": project.id if is_client else None,
         "project_title": project.title,
@@ -343,8 +568,24 @@ def portal_state(session: DiscoverySession, user: Optional[User]) -> Dict[str, A
         "can_invite": is_client and solo and brief is not None,
         "invite_token": project.invite_token if is_client else None,
         "followups": [
-            {"id": q.id, "question": q.question_text, "why": q.rationale, "answer": q.answer_text}
-            for q in sorted(project.questions, key=lambda q: (q.rank_order, q.id)) if _is_visible(project, q)
+            {
+                "id": q.id,
+                "bank_question_id": q.bank_question_id,
+                "question": q.question_text,
+                "why": q.rationale,
+                "options": _json_options(q.options),
+                "multi_select": bool(q.multi_select),
+                "allow_other": bool(q.allow_other),
+                "is_required": bool(q.is_required),
+                "selected_options": _json_list(q.selected_options),
+                "client_comment": q.client_comment,
+                "condition_question_id": q.condition_question_id,
+                "condition_expected_answer": q.condition_expected_answer,
+                "answer": q.answer_text,
+            }
+            for q in sorted(project.questions, key=lambda q: (q.rank_order, q.id))
+            if _is_visible(project, q)
+            and _condition_met(q, answers_by_id, bank_states, present_bank_ids, bank_idx)
         ],
         "scenarios": [
             {"id": s.id, "title": s.title, "question": s.scenario_prompt, "options": _options(s),
@@ -364,6 +605,7 @@ def portal_state(session: DiscoverySession, user: Optional[User]) -> Dict[str, A
         "brief": {
             "id": brief.id, "version_number": brief.version_number, "title": brief.title,
             "content_markdown": brief.content_markdown, "status": brief.status,
+            "is_locked": bool(brief.is_locked),
             "decisions": [
                 {"name": d.approver_name, "role": d.approver_role, "decision": d.decision,
                  "comments": d.comments, "at": d.approved_at, "source": d.source}
@@ -373,11 +615,34 @@ def portal_state(session: DiscoverySession, user: Optional[User]) -> Dict[str, A
         "next_step": next_step(project),
         "steps": steps(project),
         "analysed": bool(project.requirements),
+        "workflow_status": compute_workflow_status(project),
+        "stage_gates": stage_gates(project),
+        "question_round": project.question_round or 0,
+        "step1_verified": project.step1_verified_at is not None,
+        "followups_sent": project.followups_sent_at is not None,
+        "followups_submitted": project.followups_submitted_at is not None,
+        "client_comments": project.client_comments,
+        "build_unlocked": is_build_unlocked(project),
+        "build_completed": bool(project.build_completed),
+        "build_completed_at": project.build_completed_at,
+        "delivery_url": project.delivery_url,
+        "delivery_status": project.delivery_status or "pending",
+        "delivered_at": project.delivered_at,
     }
 
 
-def answer_followup(db: Session, session: DiscoverySession, kind: str, item_id: int, text: str) -> None:
+def answer_followup(
+    db: Session,
+    session: DiscoverySession,
+    kind: str,
+    item_id: int,
+    text: str,
+    selected_options: Optional[List[str]] = None,
+    comment: Optional[str] = None,
+) -> None:
     """Save the client's answer. It is kept when the analysis runs again."""
+    from app.services.discovery import engine as discovery_engine
+
     project = session.project
     model = Question if kind == "question" else Scenario
     row = db.query(model).filter(model.id == item_id, model.project_id == project.id).first()
@@ -387,12 +652,52 @@ def answer_followup(db: Session, session: DiscoverySession, kind: str, item_id: 
     old = row.answer_text if kind == "question" else row.client_decision
     if brief and brief.status == APPROVED and (old or "").strip():
         raise BriefReadyException("This answer is part of the approved brief. Ask for a change instead.", 409)
+    if project.followups_submitted_at is not None:
+        raise BriefReadyException("Your responses were already submitted and are waiting for review.", 409)
     value = text.strip() or None
     if kind == "question":
-        row.answer_text, row.status = value, "answered" if value else "unanswered"
+        if row.is_required and not value and not (selected_options or []):
+            raise BriefReadyException("This question is required. Please choose or enter an answer.", 422)
+        row.answer_text, row.status = value, "answered" if (value or selected_options) else "unanswered"
+        if selected_options is not None:
+            row.selected_options = json.dumps([str(x) for x in selected_options])
+        if comment is not None:
+            row.client_comment = comment.strip() or None
+        if value or selected_options:
+            sync_requirement_from_answer(db, project, row)
+        # Invalidate answers for child conditional questions that are no longer applicable
+        answers_by_id = {q.id: q.answer_text for q in project.questions}
+        answers_by_id[row.id] = value
+        bank_states, present_bank_ids = _bank_states(project.questions)
+        bank_idx = discovery_engine.question_index()
+        for child in project.questions:
+            if child.id == row.id:
+                continue
+            if not _condition_met(child, answers_by_id, bank_states, present_bank_ids, bank_idx):
+                child.answer_text = None
+                child.selected_options = None
+                child.client_comment = None
+                child.status = "unanswered"
     else:
         row.client_decision, row.status = value, "decided" if value else "pending"
     row.origin = "manual"
+    db.commit()
+
+
+def submit_followups(
+    db: Session, session: DiscoverySession, user: Optional[User], comments: Optional[str] = None
+) -> None:
+    """Client submits all follow-up answers; hides form and awaits freelancer review."""
+    project = session.project
+    _require_client_side(project, user)
+    if project.followups_sent_at is None:
+        raise BriefReadyException("No follow-up questions have been sent yet.", 409)
+    if project.followups_submitted_at is not None:
+        raise BriefReadyException("Responses were already submitted.", 409)
+    if comments is not None and comments.strip():
+        project.client_comments = comments.strip()
+    project.followups_submitted_at = utc_now()
+    project.workflow_status = "Client Responded"
     db.commit()
 
 
@@ -550,3 +855,67 @@ def remove_freelancer(db: Session, project: Project, user: User) -> None:
         raise PermissionDeniedError("You do not have access to this project.")
     project.freelancer_id = None
     db.commit()
+
+
+def submit_project(
+    db: Session, project: Project, user: User, freelancer_id: Optional[int] = None
+) -> Dict[str, Any]:
+    """Client submits a project (optionally directly to a chosen freelancer)."""
+    if role_in(project, user) != CLIENT and project.owner_id != user.id:
+        raise PermissionDeniedError("Only the client can submit this project.")
+    if freelancer_id is not None:
+        freelancer = (
+            db.query(User)
+            .filter(User.id == freelancer_id, User.is_active.is_(True))
+            .first()
+        )
+        if freelancer is None or freelancer.role == CLIENT:
+            raise BriefReadyException("Selected freelancer account was not found.", 404)
+        project.freelancer_id = freelancer.id
+        project.invite_token = None
+    project.workflow_status = "Project Submitted"
+    db.commit()
+    db.refresh(project)
+    return project_card(project, user)
+
+
+def mark_scenario_tested(db: Session, project: Project, user: User) -> Dict[str, Any]:
+    """Record that the freelancer ran ScenarioStress on the project."""
+    require_role(project, user, FREELANCER, "Only the freelancer can run ScenarioStress.")
+    project.scenario_tested_at = utc_now()
+    if project.followups_sent_at is not None and any((ans or "").strip() for ans, _ in _followups(project)):
+        project.workflow_status = "Under Review"
+    db.commit()
+    db.refresh(project)
+    return project_card(project, user)
+
+
+def mark_build_completed(db: Session, project: Project, user: User) -> Dict[str, Any]:
+    """Freelancer marks the approved project build as completed, unlocking client delivery."""
+    require_role(project, user, FREELANCER, "Only the freelancer can mark the build completed.")
+    if not is_build_unlocked(project):
+        raise BriefReadyException("The client must approve the final brief before build completion.", 409)
+    if not is_plan_completed(project):
+        raise BriefReadyException(
+            "Complete every Build Plan task and milestone before marking the build as completed.",
+            409,
+        )
+    project.build_completed = True
+    project.build_completed_at = utc_now()
+    project.build_completed_by_id = user.id
+    db.commit()
+    db.refresh(project)
+    return project_card(project, user)
+
+
+def send_delivery(db: Session, project: Project, user: User, website_url: str) -> Dict[str, Any]:
+    """Persist the live website delivery URL and mark delivery as sent to the client."""
+    require_role(project, user, FREELANCER, "Only the freelancer can deliver the completed project.")
+    if not is_build_unlocked(project) or not project.build_completed:
+        raise BriefReadyException("Mark the build as completed before sending the delivery URL.", 409)
+    project.delivery_url = website_url
+    project.delivery_status = "sent"
+    project.delivered_at = utc_now()
+    db.commit()
+    db.refresh(project)
+    return project_card(project, user)

@@ -11,6 +11,7 @@ from app.db.session import get_db
 from app.models.project import Project
 from app.models.requirement import Question
 from app.schemas.question import QuestionCreate, QuestionRead, QuestionUpdate
+from app.services.analysis import sync_requirement_from_answer
 
 router = APIRouter(prefix="/projects/{project_id}/questions", tags=["Questions"])
 
@@ -62,6 +63,8 @@ def update_question(
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(item, field, value)
     item.origin = "manual"  # keep human edits when the analysis is re-run
+    if payload.answer_text is not None:
+        sync_requirement_from_answer(db, project, item)
     db.commit()
     db.refresh(item)
     return QuestionRead.model_validate(item)

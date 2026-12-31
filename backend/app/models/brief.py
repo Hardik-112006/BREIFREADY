@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, utc_now
@@ -31,6 +31,7 @@ class BriefVersion(TimestampMixin, Base):
     title: Mapped[str] = mapped_column(String(250), nullable=False)
     content_markdown: Mapped[str] = mapped_column(Text, nullable=False)
     mutual_understanding_score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    is_locked: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
     status: Mapped[str] = mapped_column(String(50), default="draft", nullable=False)
 
     project: Mapped["Project"] = relationship("Project", back_populates="brief_versions")

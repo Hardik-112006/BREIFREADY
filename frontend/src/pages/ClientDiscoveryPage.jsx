@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, ExternalLink, Sparkles } from 'lucide-react';
+import StatusBadge from '../components/ui/StatusBadge';
 import Questionnaire from '../components/discovery/Questionnaire';
 import ChangeRequests from '../components/portal/ChangeRequests';
 import BriefDecision from '../components/portal/BriefDecision';
@@ -130,10 +131,16 @@ export default function ClientDiscoveryPage() {
     if (!checkingSession) load();
   }, [token, checkingSession, user?.id]);
 
-  // Show what the other side sent when the client comes back to an open tab.
+  // Real-time synchronization: refresh when tab gains focus or every 5s while visible
   useEffect(() => {
     window.addEventListener('focus', load);
-    return () => window.removeEventListener('focus', load);
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') load();
+    }, 5000);
+    return () => {
+      window.removeEventListener('focus', load);
+      clearInterval(timer);
+    };
   }, [token]);
 
   // "/client/<token>#brief" opens at that part of the page, for example from the dashboard.
@@ -175,54 +182,45 @@ export default function ClientDiscoveryPage() {
     }
   };
 
-  const questionnaireDone = portal?.questionnaire_status === 'completed';
   const hasFollowups = portal && portal.followups.length + portal.scenarios.length > 0;
-
   const approved = portal?.brief?.status === 'approved';
   const isClientSide = portal?.can_edit && !(user && user.role !== 'client');
-  const followups = hasFollowups && (
+  const showFollowupForm =
+    Boolean(portal?.followups_sent) && !portal?.followups_submitted && hasFollowups && !approved;
+
+  const handleSubmitFollowups = async (comments) => {
+    await update(portalService.submitFollowups(token, comments));
+    addToast('Responses submitted. Waiting for freelancer review.');
+  };
+
+  const followups = showFollowupForm && (
     <FollowupList
       followups={portal.followups}
       scenarios={portal.scenarios}
-      readOnly={!portal.can_edit}
+      readOnly={!isClientSide}
       lockAnswered={approved}
-      onSave={(item, answer) => update(portalService.answer(token, item.kind, item.id, answer))}
+      onSave={(item, answer, extra) =>
+        update(portalService.answer(token, item.kind, item.id, answer, extra))
+      }
+      onSubmitAll={handleSubmitFollowups}
     />
   );
 
-  const questionnaire = portal?.can_edit && (
-    <Questionnaire
-      api={api}
-      readOnlyWhenComplete
-      onState={(data) => {
-        if (data.status !== portal.questionnaire_status) load();
-      }}
-      renderDone={({ state, complete, busy, error: sendError }) =>
-        state.status === 'completed' ? (
-          <Card title="Thank you, your answers were sent">
-            <p className="text-sm text-navy-800">
-              {portal.can_run_analysis
-                ? 'Next, let the AI check your answers and write the brief.'
-                : 'The follow-up questions and the brief will appear on this page.'}
-            </p>
-          </Card>
-        ) : (
-          <Card title="That was the last question">
-            <p className="text-sm text-navy-800 mb-4">
-              Check your answers below. You cannot change them after sending.
-            </p>
-            {sendError && (
-              <p role="alert" className="mb-3 text-sm font-medium text-rose-700">
-                {sendError}
-              </p>
-            )}
-            <Button disabled={busy} onClick={complete}>
-              {busy ? 'Sending...' : 'Send answers'}
-            </Button>
-          </Card>
-        )
+  const waitingCard = !portal?.brief && !showFollowupForm && (
+    <Card
+      title={
+        portal?.followups_submitted
+          ? 'Responses Submitted – Waiting for Freelancer Review'
+          : 'Sent – Waiting for Freelancer Response'
       }
-    />
+      subtitle={
+        portal?.followups_submitted
+          ? 'Your answers and comments have been saved. Your freelancer is reviewing them and updating the brief.'
+          : 'Your project request has been sent. Your freelancer will analyze it and send follow-up questions if needed.'
+      }
+    >
+      {portal?.summary && <p className="text-sm text-navy-800">{portal.summary}</p>}
+    </Card>
   );
 
   return (
@@ -237,10 +235,30 @@ export default function ClientDiscoveryPage() {
         {!portal && !error && <LoadingState message="Opening your project..." />}
         {portal && (
           <>
-            <h1 className="text-2xl font-extrabold text-navy-900">{portal.project_title}</h1>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h1 className="text-2xl font-extrabold text-navy-900">{portal.project_title}</h1>
+              <StatusBadge value={portal.workflow_status || 'Project Submitted'} />
+            </div>
             <p className="text-sm text-navy-700 mt-1 mb-4">
               {portal.freelancer_name ? `Freelancer: ${portal.freelancer_name}` : 'No freelancer yet'}
             </p>
+            {portal.delivery_status === 'sent' && portal.delivery_url && (
+              <Card
+                className="mb-4 border-lime-500/50 bg-lime-400/20"
+                title="Project Delivered"
+                subtitle="Your freelancer has completed the build and sent the live website."
+                action={<StatusBadge value="sent" />}
+              >
+                <a
+                  href={portal.delivery_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-sm font-bold text-teal-800 underline break-all"
+                >
+                  <ExternalLink className="h-4 w-4 shrink-0" /> {portal.delivery_url}
+                </a>
+              </Card>
+            )}
             <div className="mb-4 rounded-2xl bg-white border border-slate-200 p-4">
               <FlowSteps steps={portal.steps} />
             </div>
@@ -331,22 +349,7 @@ export default function ClientDiscoveryPage() {
               )}
               {portal.can_invite && <ShareWithFreelancer portal={portal} onChange={load} />}
               {!approved && followups}
-              {questionnaire &&
-                (portal.brief || (questionnaireDone && hasFollowups) ? (
-                  <details className="rounded-2xl bg-white border border-slate-200 p-5">
-                    <summary className="cursor-pointer text-base font-bold text-navy-900">Project questions</summary>
-                    <div className="mt-4">{questionnaire}</div>
-                  </details>
-                ) : (
-                  <section>
-                    {!questionnaireDone && (
-                      <p className="text-sm text-navy-700 mb-4">
-                        Choose "Not sure" if you do not know yet. Every answer is saved, so you can come back later.
-                      </p>
-                    )}
-                    {questionnaire}
-                  </section>
-                ))}
+              {waitingCard}
               {portal.brief && portal.activity.length > 0 && (
                 <Card title="What happened so far">
                   <ul className="space-y-2 text-sm">
