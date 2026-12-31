@@ -47,6 +47,12 @@ def test_client_submission_approval_lock_and_delivery_flow(client: TestClient) -
     assert submitted.json()["workflow_status"] == "Project Submitted"
     assert submitted.json()["build_unlocked"] is False
 
+    # Nothing is shared until the freelancer accepts the request
+    assert client.get("/api/v1/projects", headers=freelancer_headers).json() == []
+    request = client.get("/api/v1/match-requests", headers=freelancer_headers).json()[0]
+    accepted = client.post(f"/api/v1/match-requests/{request['id']}/accept", headers=freelancer_headers)
+    assert accepted.json() == {"project_id": pid}
+
     # Freelancer sees the project in their list (Received Briefs)
     f_projects = client.get("/api/v1/projects", headers=freelancer_headers).json()
     assert any(p["id"] == pid and not p["is_owner"] for p in f_projects)

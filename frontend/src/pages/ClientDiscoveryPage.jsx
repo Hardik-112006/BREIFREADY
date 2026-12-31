@@ -87,7 +87,7 @@ function ShareWithFreelancer({ portal, onChange }) {
   };
   return (
     <Card
-      title="Share with a freelancer"
+      title="Or share a link"
       subtitle="The first freelancer who accepts this link gets the brief and your answers."
     >
       {portal.invite_token ? (
@@ -206,7 +206,51 @@ export default function ClientDiscoveryPage() {
     />
   );
 
-  const waitingCard = !portal?.brief && !showFollowupForm && (
+  const questionnaire = portal?.can_answer_questions && (
+    <section>
+      <p className="text-sm text-navy-700 mb-4">
+        Up to 10 questions. Each one depends on your last answer. Choose "Not sure" if you do not know yet.
+      </p>
+      <Questionnaire
+        api={api}
+        readOnlyWhenComplete
+        onState={(data) => {
+          if (data.status !== portal.questionnaire_status) load();
+        }}
+        renderDone={({ complete, busy, error: sendError }) => (
+          <Card title="That was the last question">
+            <p className="text-sm text-navy-800 mb-4">Check your answers below. You cannot change them after sending.</p>
+            {sendError && (
+              <p role="alert" className="mb-3 text-sm font-medium text-rose-700">
+                {sendError}
+              </p>
+            )}
+            <Button disabled={busy} onClick={complete}>
+              {busy ? 'Sending...' : 'Send answers'}
+            </Button>
+          </Card>
+        )}
+      />
+    </section>
+  );
+
+  const matchCard = portal?.can_find_freelancer && (
+    <Card title={portal.pending_freelancer ? `Waiting for ${portal.pending_freelancer}` : 'Find a freelancer'}>
+      <p className="text-sm text-navy-800 mb-3">
+        {portal.pending_freelancer
+          ? 'They can accept or decline your request.'
+          : 'See the three best matches for this project and ask one of them.'}
+      </p>
+      <Link
+        to={`/find-freelancer/${portal.project_id}`}
+        className="inline-flex items-center gap-2 rounded-xl bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800"
+      >
+        {portal.pending_freelancer ? 'See request' : 'See my matches'} <ArrowRight className="h-4 w-4" />
+      </Link>
+    </Card>
+  );
+
+  const waitingCard = !portal?.brief && !showFollowupForm && !portal?.can_find_freelancer && (
     <Card
       title={
         portal?.followups_submitted
@@ -276,6 +320,7 @@ export default function ClientDiscoveryPage() {
             <AccountBox portal={portal} token={token} user={user} onClaim={claim} />
 
             <div className="space-y-6">
+              {questionnaire}
               {portal.can_run_analysis && (
                 <Card title={portal.brief ? 'Changed an answer?' : portal.analysed ? 'Create your brief' : 'Check your answers'}>
                   <p className="text-sm text-navy-800 mb-3">
@@ -347,6 +392,7 @@ export default function ClientDiscoveryPage() {
                   />
                 </div>
               )}
+              {matchCard}
               {portal.can_invite && <ShareWithFreelancer portal={portal} onChange={load} />}
               {!approved && followups}
               {waitingCard}

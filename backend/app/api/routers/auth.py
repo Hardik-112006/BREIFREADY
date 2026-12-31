@@ -103,7 +103,7 @@ def list_freelancers(
     """List active freelancer/developer/agency accounts for client project submission."""
     users = (
         db.query(User)
-        .filter(User.is_active.is_(True), User.role != "client")
+        .filter(User.is_active.is_(True), User.is_available.is_(True), User.role != "client")
         .order_by(User.full_name.asc())
         .all()
     )

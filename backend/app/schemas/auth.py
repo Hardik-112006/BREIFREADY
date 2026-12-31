@@ -1,9 +1,9 @@
 """Authentication and user profile schemas."""
 
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 
 class UserRegister(BaseModel):
@@ -23,6 +23,25 @@ class UserUpdate(BaseModel):
     full_name: Optional[str] = Field(default=None, min_length=2, max_length=150)
     organization: Optional[str] = Field(default=None, max_length=150)
     role: Optional[str] = Field(default=None, pattern="^(developer|freelancer|agency|client)$")
+    skills: Optional[List[str]] = None
+    min_budget: Optional[int] = Field(default=None, ge=0, le=1_000_000_000)
+    is_available: Optional[bool] = None
+
+    @field_validator("skills")
+    @classmethod
+    def known_skills(cls, value: Optional[List[str]]) -> Optional[List[str]]:
+        from app.services.matching import SKILLS
+
+        if value and (unknown := set(value) - set(SKILLS)):
+            raise ValueError(f"Unknown skill: {', '.join(sorted(unknown))}")
+        return None if value is None else [key for key in SKILLS if key in value]
+
+    @field_validator("is_available")
+    @classmethod
+    def available_is_yes_or_no(cls, value: Optional[bool]) -> bool:
+        if value is None:
+            raise ValueError("Choose yes or no.")
+        return value
 
 
 class UserRead(BaseModel):
@@ -35,6 +54,9 @@ class UserRead(BaseModel):
     organization: Optional[str] = None
     is_active: bool
     status: str
+    skills: Optional[List[str]] = None
+    min_budget: Optional[int] = None
+    is_available: bool = True
     created_at: datetime
     updated_at: datetime
 

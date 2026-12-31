@@ -74,6 +74,10 @@ A project has two sides. The creator is one of them, and the other joins with a 
 | GET, POST | `/api/invites/{token}`, `/api/invites/{token}/accept` | Preview, then join as the freelancer |
 | DELETE | `/api/projects/{id}/freelancer` | Client removes the freelancer, or the freelancer leaves |
 | PATCH | `/api/projects/{id}/plan/phases/{key}` | `{status}`: todo, in_progress or done. The client sees it |
+| GET | `/api/projects/{id}/matches` | Client: what the project needs, the three best freelancers with reasons, earlier requests |
+| POST, DELETE | `/api/projects/{id}/match-requests`, `.../{request_id}` | Client: `{freelancer_id, message}` asks one freelancer, or cancels. 409 while another request is open |
+| GET | `/api/match-requests` | Freelancer: open requests |
+| POST | `/api/match-requests/{id}/accept`, `.../decline` | Freelancer: join the project, or say no with an optional `{reason}` |
 | GET | `/api/brief/{id}/pdf`, `/api/public/portal/{token}/brief/pdf` | Brief as a PDF |
 | GET / POST | `/api/projects/{id}/plan` | Freelancer reads or builds the development plan. 409 until the client approves |
 

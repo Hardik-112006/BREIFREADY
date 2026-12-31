@@ -33,7 +33,7 @@ function open(path, role, projects) {
   localStorage.setItem('briefready_token', 't');
   apiClient.get.mockImplementation((url) =>
     Promise.resolve({
-      data: url === '/auth/me' ? { id: 5, full_name: 'Test', role } : url.endsWith('/plan') ? { approved_version: null, plan: null } : projects,
+      data: url === '/auth/me' ? { id: 5, full_name: 'Test', role } : url === '/match-requests' ? [] : url.endsWith('/plan') ? { approved_version: null, plan: null } : projects,
     })
   );
   render(

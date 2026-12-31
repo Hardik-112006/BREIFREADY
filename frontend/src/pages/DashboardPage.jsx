@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Activity, ArrowRight, CheckCircle2, Download, FileText, ListChecks, PencilLine, PlusCircle } from 'lucide-react';
+import { Activity, ArrowRight, CheckCircle2, Download, FileText, ListChecks, PencilLine, PlusCircle, UserSearch } from 'lucide-react';
 import ProjectCards from '../components/ProjectCards';
+import RequestInbox from '../components/RequestInbox';
 import Card from '../components/ui/Card';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
 import { useAuth } from '../context/AuthContext';
@@ -85,12 +86,16 @@ export default function DashboardPage() {
   // What a client can do with a brief, without opening the project first.
   const clientActions = (p) => {
     const page = `/client/${p.client_token}`;
-    if (!isClient || !p.has_brief) return [];
+    const find = p.can_find_freelancer
+      ? [{ label: p.pending_freelancer ? 'See request' : 'Find a freelancer', to: `/find-freelancer/${p.id}`, icon: UserSearch }]
+      : [];
+    if (!isClient || !p.has_brief) return find;
     const download = () =>
       portalService
         .downloadBrief(p.client_token, `${p.title} brief`)
         .catch(() => addToast('Could not download the PDF. Try again.', 'error'));
     return [
+      ...find,
       ...(p.can_request_change ? [{ label: 'See progress', to: `${page}#progress`, icon: ListChecks }] : []),
       { label: 'View brief', to: `${page}#brief`, icon: FileText },
       { label: 'Download PDF', onClick: download, icon: Download },
@@ -139,6 +144,8 @@ export default function DashboardPage() {
           </Link>
         )}
       </div>
+
+      {!isClient && <RequestInbox />}
 
       {!loading && !error && (
         <div className={`grid grid-cols-1 ${isClient ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'} gap-4 mb-6`}>

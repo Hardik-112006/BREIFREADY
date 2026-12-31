@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from app.models.brief import ApprovalRecord, BriefVersion, ClientResponse
     from app.models.discovery import DiscoverySession
     from app.models.feasibility import ApprovedScope, FeasibilityAssessment, ScopeChange
+    from app.models.match import MatchRequest
     from app.models.plan import DevelopmentPlan
     from app.models.requirement import Evidence, Question, Requirement, Scenario
     from app.models.user import User
@@ -83,6 +84,9 @@ class Project(TimestampMixin, Base):
     freelancer: Mapped[Optional["User"]] = relationship("User", foreign_keys=[freelancer_id])
     development_plan: Mapped[Optional["DevelopmentPlan"]] = relationship(
         "DevelopmentPlan", back_populates="project", cascade="all, delete-orphan", uselist=False
+    )
+    match_requests: Mapped[List["MatchRequest"]] = relationship(
+        "MatchRequest", back_populates="project", cascade="all, delete-orphan"
     )
     requests: Mapped[List["ProjectRequest"]] = relationship(
         "ProjectRequest", back_populates="project", cascade="all, delete-orphan"

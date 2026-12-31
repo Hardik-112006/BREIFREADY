@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -26,6 +26,11 @@ class User(TimestampMixin, Base):
     organization: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     status: Mapped[str] = mapped_column(String(50), default="active", nullable=False)
+
+    # Freelancer profile, used for matching
+    skills: Mapped[Optional[List[str]]] = mapped_column(JSON, nullable=True)
+    min_budget: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    is_available: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False)
 
     projects: Mapped[List["Project"]] = relationship(
         "Project",

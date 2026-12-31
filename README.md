@@ -37,8 +37,9 @@ Freelancers, independent developers, and software agencies routinely lose time a
 
 1. **Registration & Login:** Clients sign up (`/register?role=client`) or sign in (`/login`).
 2. **Forgot & Reset Password:** Clicking **Forgot Password?** on `/login` opens `/forgot-password`. Only registered, active accounts receive a time-limited, single-use reset link (`/reset-password?token=...`), while the UI returns a generic confirmation message.
-3. **Create & Submit Project:** From **My Projects** (`/dashboard`), the client opens `/projects/new`, enters project title, original idea/summary, and details, and submits the project to a freelancer (`POST /api/projects/{project_id}/submit`).
-4. **Waiting Screen:** Immediately after submission, the client sees `Sent – Waiting for Freelancer Response` — no unrequested questionnaire is shown before the freelancer analyses the brief.
+3. **Create & Submit Project:** From **My Projects** (`/dashboard`), the client opens `/projects/new`, enters project title, original idea/summary, and details, and can ask a freelancer straight away. The freelancer still has to accept.
+   - **Find a freelancer** (`/find-freelancer/:id`): without a freelancer, the client answers up to 10 adaptive questions and sees the three best matches with reasons. They ask one at a time; after a decline they ask the next.
+4. **Waiting Screen:** Once a freelancer has accepted, the client sees `Sent – Waiting for Freelancer Response` — no unrequested questionnaire is shown before the freelancer analyses the brief.
 5. **Answer Initial 10 Interactive MCQs:** Once the freelancer generates and sends Round 1, the client sees interactive single-select radio buttons, multi-select checkboxes, optional `Other` text inputs, and optional clarification comments, with Previous/Next navigation and persistence.
 6. **Answer Adaptive Follow-up Questions (Round 2):** After Round 1 submission, the freelancer generates and sends a mandatory second follow-up MCQ round. Conditional `ask_if` rules dynamically show or hide dependent questions based on prior answers.
 7. **Review Structured Brief:** Once Step 1 is verified and the freelancer sends the brief, the client reviews it on their portal (`/client/:token`).
@@ -53,6 +54,7 @@ Freelancers, independent developers, and software agencies routinely lose time a
 ## 4. Complete Freelancer Workflow
 
 1. **Registration & Login:** Freelancers sign up or log in (`/login`) and access **Dashboard**, **Received Briefs** (`/received`), **My Clients** (`/clients`, view-only), and **Profile & Settings** (`/settings`).
+   - **Profile and requests:** Freelancers add skills, smallest budget and availability in **Profile & Settings**. New client requests appear on the dashboard with **Accept** and **Decline**; the project opens only after accepting.
 2. **Open Received Brief → Project Workspace:** Opening a received project lands directly on **Stage 01 – Requirement Analysis** (`/projects/:projectId/requirements`) — never on a client discovery questionnaire.
 3. **Inspect Original Brief & Run Requirement Analysis:** View the read-only client brief (`project.summary` / `ProjectRequest`) and click **Analyze Brief** (`POST /api/requirements/analyze`) to classify requirements into **Confirmed**, **Unclear**, and **Missing** with **Evidence Viewer** and **RealityCheck** tabs.
 4. **Initial Scenario Stress:** Run **ScenarioStress** (`POST /api/scenarios/analyze` + `POST /api/projects/{project_id}/scenarios/mark-tested`) to identify edge cases, contradictions, and hidden requirements.
@@ -188,6 +190,10 @@ Interactive Swagger documentation is available at `/docs` (and ReDoc at `/redoc`
   - `GET/POST /api/v1/projects`, `GET/PATCH/DELETE /api/v1/projects/{project_id}`
   - `POST /api/projects/{project_id}/submit`
   - `POST /api/projects/{project_id}/step1/verify`
+- **Matching (score: skills 60, budget 20, workload 20; no AI, see `backend/app/services/matching.py`):**
+  - `GET /api/match/skills`, `GET /api/projects/{project_id}/matches`
+  - `POST /api/projects/{project_id}/match-requests`, `DELETE /api/projects/{project_id}/match-requests/{request_id}`
+  - `GET /api/match-requests`, `POST /api/match-requests/{request_id}/accept`, `POST /api/match-requests/{request_id}/decline`
 - **Requirement Analysis, Questions & Scenarios:**
   - `POST /api/requirements/analyze`, `POST /api/requirements/validate`
   - `POST /api/questions/generate`, `POST /api/scenarios/analyze`, `POST /api/projects/{project_id}/scenarios/mark-tested`
@@ -213,10 +219,11 @@ Interactive Swagger documentation is available at `/docs` (and ReDoc at `/redoc`
 
 ## 11. Database Structure
 
-17 database tables managed via SQLAlchemy ORM and Alembic migrations (`0001` through `0010_build_completed_by`):
+Database tables managed via SQLAlchemy ORM and Alembic migrations (`0001` through `0011_matching`):
 
 - `users` & `password_reset_tokens` (one-to-many hashed single-use reset tokens)
 - `projects` (shared record linking `owner_id`, `client_id`, `freelancer_id`, `question_round`, `step1_verified_at`, `build_completed`, `build_completed_by_id`, `delivery_url`, `delivery_status`)
+- `match_requests` (`pending` / `accepted` / `declined` / `cancelled`, at most one pending per project)
 - `project_requests`
 - `requirements` (`category`: `confirmed` / `unclear` / `missing`) & `evidence` (verbatim quotes + client clarification answers)
 - `questions` (ranked MCQs with `bank_question_id`, `batch_id`, `multi_select`, `allow_other`, `is_required`, `selected_options`, `client_comment`, `condition_question_id`)

@@ -70,6 +70,8 @@ def test_sequential_stages_and_mandatory_followup_round_e2e(
     )
     assert sub_res.status_code == 200, sub_res.text
     token = sub_res.json()["client_token"]
+    request = client.get("/api/match-requests", headers=free_headers).json()[0]
+    assert client.post(f"/api/match-requests/{request['id']}/accept", headers=free_headers).status_code == 200
 
     # Stage 2 & Stage 3 are locked initially; direct brief generation & step1 verify are blocked with 409
     assert client.post("/api/brief/generate", headers=free_headers, json={"project_id": pid}).status_code == 409

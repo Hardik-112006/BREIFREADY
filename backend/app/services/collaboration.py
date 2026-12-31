@@ -25,6 +25,7 @@ from app.services.analysis import (
     sync_requirement_from_answer,
 )
 from app.services.discovery import service as discovery
+from app.services import matching
 from app.services.plan import DONE, IN_PROGRESS, is_outdated, is_plan_completed, progress
 
 CLIENT, FREELANCER = "client", "freelancer"
@@ -209,6 +210,7 @@ def project_card(project: Project, user: User) -> Dict[str, Any]:
         "freelancer_id": project.freelancer_id,
         "freelancer_name": project.freelancer.full_name if project.freelancer else None,
         "client_token": session.share_token if role == CLIENT and session else None,
+        **_match_fields(project, user),
         "workflow_status": compute_workflow_status(project),
         "stage_gates": stage_gates(project),
         "question_round": project.question_round or 0,
@@ -229,6 +231,16 @@ def project_card(project: Project, user: User) -> Dict[str, Any]:
         "has_brief": shared_brief(project) is not None,
         "can_request_change": can_request_change(project),
         "activity": activity(project)[:6],
+    }
+
+
+def _match_fields(project: Project, user: Optional[User]) -> Dict[str, Any]:
+    """What the client sees about finding a freelancer."""
+    open_to_match = role_in(project, user) == CLIENT and is_solo_client(project)
+    waiting = matching.pending_request(project) if open_to_match else None
+    return {
+        "can_find_freelancer": open_to_match,
+        "pending_freelancer": waiting.freelancer.full_name if waiting else None,
     }
 
 
@@ -349,7 +361,9 @@ def next_step(project: Project) -> Dict[str, Optional[str]]:
 
     if latest and latest.status == APPROVED:
         if solo:
-            return step(BUILD, CLIENT, "Share the approved brief with a freelancer")
+            if waiting := matching.pending_request(project):
+                return step(BUILD, FREELANCER, f"{waiting.freelancer.full_name} has to answer your request")
+            return step(BUILD, CLIENT, "Find a freelancer for the approved brief")
         changes = [c.status for c in project.scope_changes]
         if PENDING in changes:
             return step(BUILD, CLIENT, f"Decide on {_count(changes.count(PENDING), 'change')}")
@@ -595,6 +609,9 @@ def portal_state(session: DiscoverySession, user: Optional[User]) -> Dict[str, A
         "can_run_analysis": is_client and solo and session.status == discovery.COMPLETED
         and not (brief and brief.status == APPROVED),
         "can_invite": is_client and solo and brief is not None,
+        # A client without a freelancer answers the questions first. They also decide the match.
+        "can_answer_questions": is_client and solo and session.status != discovery.COMPLETED,
+        **_match_fields(project, user),
         "invite_token": project.invite_token if is_client else None,
         "followups": [
             {
@@ -869,6 +886,9 @@ def accept_invite(db: Session, token: str, user: User) -> Project:
         .filter(Project.id == project.id, Project.freelancer_id.is_(None), Project.invite_token == token)
         .update({"freelancer_id": user.id, "invite_token": None}, synchronize_session=False)
     )
+    waiting = matching.pending_request(project)
+    if taken and waiting:  # an open request to someone else ends here
+        matching.close_request(db, waiting, matching.CANCELLED)
     db.commit()
     db.refresh(project)
     if not taken:
@@ -889,19 +909,11 @@ def remove_freelancer(db: Session, project: Project, user: User) -> None:
 def submit_project(
     db: Session, project: Project, user: User, freelancer_id: Optional[int] = None
 ) -> Dict[str, Any]:
-    """Client submits a project (optionally directly to a chosen freelancer)."""
+    """Client submits a project and can ask a freelancer, who still has to accept."""
     if role_in(project, user) != CLIENT and project.owner_id != user.id:
         raise PermissionDeniedError("Only the client can submit this project.")
     if freelancer_id is not None:
-        freelancer = (
-            db.query(User)
-            .filter(User.id == freelancer_id, User.is_active.is_(True))
-            .first()
-        )
-        if freelancer is None or freelancer.role == CLIENT:
-            raise BriefReadyException("Selected freelancer account was not found.", 404)
-        project.freelancer_id = freelancer.id
-        project.invite_token = None
+        matching.send_request(db, project, user, freelancer_id)
     project.workflow_status = "Project Submitted"
     db.commit()
     db.refresh(project)

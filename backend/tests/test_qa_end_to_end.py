@@ -16,6 +16,11 @@ def _register(client: TestClient, email: str, name: str, role: str) -> tuple[dic
     assert res.status_code == 201
     return {"Authorization": f"Bearer {res.json()['access_token']}"}, res.json()["user"]["id"]
 
+def _accept(client: TestClient, headers: dict[str, str]) -> None:
+    """The freelancer accepts the newest request."""
+    request = client.get("/api/v1/match-requests", headers=headers).json()[0]
+    assert client.post(f"/api/v1/match-requests/{request['id']}/accept", headers=headers).status_code == 200
+
 
 def test_request_changes_preserves_answers_and_versions(client: TestClient) -> None:
     c_headers, _ = _register(client, "c_chg@example.com", "Clara", "client")
@@ -27,6 +32,7 @@ def test_request_changes_preserves_answers_and_versions(client: TestClient) -> N
         headers=c_headers,
     ).json()["id"]
     client.post(f"/api/v1/projects/{pid}/submit", json={"freelancer_id": f_id}, headers=c_headers)
+    _accept(client, f_headers)
 
     # Freelancer adds question + scenario, runs ScenarioStress, sends to client
     q = client.post(
@@ -112,6 +118,7 @@ def test_decline_keeps_build_locked_and_blocks_unauthorized_roles(client: TestCl
         headers=c_headers,
     ).json()["id"]
     client.post(f"/api/v1/projects/{pid}/submit", json={"freelancer_id": f_id}, headers=c_headers)
+    _accept(client, f_headers)
 
     b1 = client.post(
         f"/api/v1/projects/{pid}/briefs",
@@ -168,6 +175,7 @@ def test_questions_hidden_until_sent_and_conditional_invalidation(client: TestCl
     ).json()
     pid = proj["id"]
     sub = client.post(f"/api/v1/projects/{pid}/submit", json={"freelancer_id": f_id}, headers=c_headers).json()
+    _accept(client, f_headers)
     token = sub["client_token"]
 
     # Before freelancer sends questions, client sees NO follow-up questions

@@ -6,6 +6,7 @@ import ClientDiscoveryPage from '../pages/ClientDiscoveryPage';
 import DashboardPage from '../pages/DashboardPage';
 import DiscoveryPage from '../pages/DiscoveryPage';
 import EvidenceViewerPage from '../pages/EvidenceViewerPage';
+import FindFreelancerPage from '../pages/FindFreelancerPage';
 import ForgotPasswordPage from '../pages/ForgotPasswordPage';
 import InvitePage from '../pages/InvitePage';
 import LandingPage from '../pages/LandingPage';
@@ -146,6 +147,14 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute freelancerOnly>
             <PlanPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/find-freelancer/:id"
+        element={
+          <ProtectedRoute>
+            <FindFreelancerPage />
           </ProtectedRoute>
         }
       />

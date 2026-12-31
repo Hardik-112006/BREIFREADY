@@ -79,7 +79,7 @@ export default function NewProjectPage() {
       }
       addToast(
         isClient && form.freelancer_id
-          ? 'Project submitted to your selected freelancer.'
+          ? 'Request sent. The freelancer can accept or decline it.'
           : 'Project created.'
       );
       if (isClient) {
@@ -171,14 +171,14 @@ export default function NewProjectPage() {
                     placeholder="https://example.com, competitor notes, or brand assets..."
                   />
                 </FormField>
-                <FormField label="Submit to Freelancer (optional)" htmlFor="np-freelancer">
+                <FormField label="Ask a freelancer (optional)" htmlFor="np-freelancer">
                   <select
                     id="np-freelancer"
                     value={form.freelancer_id}
                     onChange={(e) => setForm({ ...form, freelancer_id: e.target.value })}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
                   >
-                    <option value="">Save to my projects first (share link later)</option>
+                    <option value="">Not yet, show me the best matches later</option>
                     {freelancers.map((f) => (
                       <option key={f.id} value={f.id}>
                         {f.full_name} {f.organization ? `(${f.organization})` : ''}
@@ -189,7 +189,7 @@ export default function NewProjectPage() {
               </>
             )}
             <Button type="submit" disabled={submitting}>
-              {submitting ? 'Submitting...' : isClient && form.freelancer_id ? 'Submit Project to Freelancer' : 'Create Project'}
+              {submitting ? 'Submitting...' : isClient && form.freelancer_id ? 'Create and send request' : 'Create Project'}
             </Button>
           </form>
         </Card>

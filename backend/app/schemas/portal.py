@@ -82,6 +82,8 @@ class ProjectCard(ProjectRead):
     freelancer_id: Optional[int] = None
     freelancer_name: Optional[str] = None
     client_token: Optional[str] = None
+    pending_freelancer: Optional[str] = None
+    can_find_freelancer: bool = False
     workflow_status: str = "Project Submitted"
     stage_gates: Dict[str, Any] = Field(default_factory=dict)
     question_round: int = 0

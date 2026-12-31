@@ -43,7 +43,8 @@ export default function ProjectCards({ projects, linkFor, actionsFor }) {
                 <StatusBadge value={project.workflow_status || project.status} />
               </div>
               <p className="text-xs font-medium text-navy-700 mt-0.5">
-                {project.my_role === 'client' ? 'Freelancer' : 'Client'}: {other || 'not linked yet'}
+                {project.my_role === 'client' ? 'Freelancer' : 'Client'}:{' '}
+                {other || (project.pending_freelancer ? `waiting for ${project.pending_freelancer}` : 'not linked yet')}
               </p>
               {project.summary && <p className="text-sm text-navy-800 mt-3 line-clamp-2">{project.summary}</p>}
               {project.steps && (

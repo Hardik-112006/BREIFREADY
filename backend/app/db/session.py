@@ -37,6 +37,11 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 # Idempotent column additions for deployments (such as Vercel) that start main:app without running alembic.
 _COLUMN_PATCHES = {
+    "users": [
+        ("skills", "JSON", "JSON"),
+        ("min_budget", "INTEGER", "INTEGER"),
+        ("is_available", "BOOLEAN NOT NULL DEFAULT TRUE", "BOOLEAN NOT NULL DEFAULT 1"),
+    ],
     "projects": [
         ("followups_submitted_at", "TIMESTAMP WITH TIME ZONE", "DATETIME"),
         ("client_comments", "TEXT", "TEXT"),
