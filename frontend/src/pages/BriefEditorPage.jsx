@@ -52,13 +52,17 @@ export default function BriefEditorPage() {
 
   const handleSaveVersion = async (e) => {
     e.preventDefault();
-    await briefService.create(projectId, {
-      title,
-      content_markdown: content,
-      mutual_understanding_score: Number(score) || 0,
-    });
-    addToast('New brief version saved.');
-    load();
+    try {
+      await briefService.create(projectId, {
+        title,
+        content_markdown: content,
+        mutual_understanding_score: Number(score) || 0,
+      });
+      addToast('New brief version saved.');
+      load();
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not save brief version. Try again.'), 'error');
+    }
   };
 
   const handleGenerate = async () => {

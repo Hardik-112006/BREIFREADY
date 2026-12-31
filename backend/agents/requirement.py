@@ -153,11 +153,14 @@ class RequirementAgent(BaseAgent):
             if src.kind in ("followup", "scenario"):
                 sentences = [src.text]
             else:
-                sentences = [
+                raw_sentences = [
                     s.strip()
                     for s in re.split(r"(?<=[.!?])\s+|\n+", src.text)
-                    if len(s.strip()) > 8 and _ASK.search(s)
+                    if len(s.strip()) > 8
                 ]
+                sentences = [s for s in raw_sentences if _ASK.search(s)] or raw_sentences
+                if not sentences and src.text.strip():
+                    sentences = [src.text.strip()]
             for sentence in sentences:
                 vague = bool(detect_vague_terms(sentence))
                 items.append(

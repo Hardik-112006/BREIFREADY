@@ -76,23 +76,31 @@ export default function RequirementAnalysisPage() {
   const handleAddReq = async (e) => {
     e.preventDefault();
     if (newReq.title.trim().length < 2) return;
-    await requirementService.create(projectId, newReq);
-    addToast('Requirement added.');
-    setNewReq({ title: '', category: 'confirmed', priority: 'medium' });
-    load();
+    try {
+      await requirementService.create(projectId, newReq);
+      addToast('Requirement added.');
+      setNewReq({ title: '', category: 'confirmed', priority: 'medium' });
+      load();
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not add requirement.'), 'error');
+    }
   };
 
   const handleAddEv = async (e) => {
     e.preventDefault();
     if (newEv.quote_text.trim().length < 2) return;
-    await evidenceService.create(projectId, {
-      requirement_id: newEv.requirement_id ? Number(newEv.requirement_id) : null,
-      quote_text: newEv.quote_text,
-      vague_terms: newEv.vague_terms || null,
-    });
-    addToast('Evidence quotation linked.');
-    setNewEv({ requirement_id: '', quote_text: '', vague_terms: '' });
-    load();
+    try {
+      await evidenceService.create(projectId, {
+        requirement_id: newEv.requirement_id ? Number(newEv.requirement_id) : null,
+        quote_text: newEv.quote_text,
+        vague_terms: newEv.vague_terms || null,
+      });
+      addToast('Evidence added.');
+      setNewEv({ requirement_id: '', quote_text: '', vague_terms: '' });
+      load();
+    } catch (err) {
+      addToast(errorMessage(err, 'Could not add evidence.'), 'error');
+    }
   };
 
   const handleAddFeasibility = async (e) => {

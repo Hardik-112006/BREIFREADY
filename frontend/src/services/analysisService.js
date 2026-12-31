@@ -14,8 +14,14 @@ export const analysisService = {
 };
 
 export function errorMessage(err, fallback) {
+  if (!err?.response) {
+    return 'Cannot reach the BriefReady server. Please verify the backend is running.';
+  }
   const detail = err.response?.data?.detail;
-  return typeof detail === 'string' ? detail : fallback;
+  if (typeof detail === 'string' && detail.trim()) return detail;
+  const firstErr = err.response?.data?.errors?.[0]?.msg;
+  if (typeof firstErr === 'string' && firstErr.trim()) return firstErr;
+  return fallback;
 }
 
 export function sourceMessage(result) {

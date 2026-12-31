@@ -88,7 +88,7 @@ export default function NewProjectPage() {
         navigate(token ? `/client/${token}` : '/dashboard');
         return;
       }
-      navigate(`/projects/${projectId}/discovery`);
+      navigate(`/projects/${projectId}/requirements`);
     } catch (err) {
       addToast(err.response?.data?.detail || 'Could not create project.', 'error');
     } finally {
