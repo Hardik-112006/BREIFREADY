@@ -243,10 +243,15 @@ def activity(project: Project) -> List[Dict[str, Any]]:
             ))
     for phase in progress(project):
         if phase["changed_at"] and phase["status"] in (IN_PROGRESS, DONE):
-            events.append((
-                datetime.fromisoformat(phase["changed_at"]),
-                f"{phase['title']}: {'finished' if phase['status'] == DONE else 'work started'}",
-            ))
+            try:
+                changed_dt = datetime.fromisoformat(str(phase["changed_at"]))
+            except ValueError:
+                changed_dt = None
+            if changed_dt:
+                events.append((
+                    changed_dt,
+                    f"{phase['title']}: {'finished' if phase['status'] == DONE else 'work started'}",
+                ))
     if project.build_completed_at:
         events.append((project.build_completed_at, "Project build marked completed"))
     if project.delivered_at and project.delivery_url:
@@ -296,11 +301,21 @@ def _count(number: int, thing: str) -> str:
     return f"{number} {thing}{'s' if number != 1 else ''}"
 
 
+def _as_utc(dt: Optional[datetime]) -> Optional[datetime]:
+    if dt is None:
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
 def has_new_answers(project: Project) -> bool:
     """Follow-ups were answered after the last analysis, so the brief would miss them."""
-    analysed = [r.created_at for r in project.requirements if r.origin == "analysis"]
-    return bool(analysed) and any(
-        (answer or "").strip() and changed > max(analysed) for answer, changed in _followups(project)
+    analysed = [_as_utc(r.created_at) for r in project.requirements if r.origin == "analysis" and r.created_at]
+    if not analysed:
+        return False
+    latest_analysis = max(analysed)
+    return any(
+        (answer or "").strip() and changed is not None and _as_utc(changed) > latest_analysis
+        for answer, changed in _followups(project)
     )
 
 
@@ -324,8 +339,8 @@ def next_step(project: Project) -> Dict[str, Optional[str]]:
         changes = [c.status for c in project.scope_changes]
         if PENDING in changes:
             return step(BUILD, CLIENT, f"Decide on {_count(changes.count(PENDING), 'change')}")
-        approved_at = max((a.approved_at for a in latest.approval_records if a.decision == APPROVED), default=None)
-        asked_later = [r for r in _open_for_client(project) if approved_at and r.created_at > approved_at]
+        approved_at = max((_as_utc(a.approved_at) for a in latest.approval_records if a.decision == APPROVED and a.approved_at), default=None)
+        asked_later = [r for r in _open_for_client(project) if approved_at and r.created_at and _as_utc(r.created_at) > approved_at]
         if asked_later:
             return step(BUILD, CLIENT, f"Answer {_count(len(asked_later), 'new question')}")
         if REQUESTED in changes:

@@ -18,6 +18,7 @@ from app.api.routers import (
 )
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
+from app.db.session import ensure_schema_current
 from middleware.request_context import RequestContextMiddleware
 from routes import (
     approvals as api_approvals,
@@ -63,6 +64,7 @@ def create_application() -> FastAPI:
     )
 
     register_exception_handlers(app)
+    ensure_schema_current()
 
     # Versioned /api/v1/* routes
     prefix = settings.API_V1_PREFIX
