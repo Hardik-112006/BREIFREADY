@@ -58,7 +58,7 @@ Freelancers, independent developers, and software agencies routinely lose time a
 4. **Initial Scenario Stress:** Run **ScenarioStress** (`POST /api/scenarios/analyze` + `POST /api/projects/{project_id}/scenarios/mark-tested`) to identify edge cases, contradictions, and hidden requirements.
 5. **Generate & Send Initial 10 MCQs (Round 1):** Click **Generate Questions** (`POST /api/questions/generate`) to select up to 10 project-specific MCQs from the 120-question bank, review them, and click **Send to Client** (`POST /api/projects/{project_id}/followups/send`).
 6. **Review Client Answers & Run Scenario Stress Again:** Inspect Round 1 answers (which automatically sync eligible requirements to **Confirmed**), then re-run Scenario Stress.
-7. **Generate & Send Follow-up MCQs (Round 2):** Generate the mandatory second follow-up batch from the remaining eligible questions in the 120-question bank, send to the client, and review their responses.
+7. **Generate & Send Follow-up MCQs (Round 2):** Generate the follow-up batch (at most 3 per project, edge cases included) from the remaining eligible questions in the 120-question bank, send to the client, and review their responses.
 8. **Verify Step 1:** Click **Verify & Complete Step 1** (`POST /api/projects/{project_id}/step1/verify`) to unlock **Stage 02 – Brief & Approval**.
 9. **Prepare, Lock & Send Brief:** Edit/generate the structured brief (`/projects/:projectId/brief`), review **Mutual Understanding** (`/projects/:projectId/understanding`) and **Approval History** (`/projects/:projectId/approvals`), toggle draft locks if needed, and send the brief for client approval.
 10. **Build Plan & ScopeGuard (Stage 03):** After client approval unlocks Stage 03, generate the **Development Plan** (`/projects/:projectId/plan`) and manage scope changes in **ScopeGuard** (`/projects/:projectId/scope`).
@@ -75,7 +75,7 @@ BriefReady uses a shared, structured question bank in [`backend/app/data/questio
   - Never dumps all 120 questions on the client.
   - Scores bank questions against the project summary, confirmed/unclear/missing requirements, and prior answers using fuzzy keyword/semantic matching.
   - Automatically pulls in required parent `ask_if` screening questions when a dependent question is selected.
-  - Targets **10 relevant, non-duplicate MCQs** per batch (`FOLLOWUP_LIMIT = 10`).
+  - Asks up to **10 main MCQs** once (`FIRST_ROUND_LIMIT = 10`), skipped when the client completed the questionnaire. After that a project gets at most **3 follow-ups**, questions and edge cases together (`FOLLOWUP_LIMIT = 3`).
 - **Adaptive Branching & Round 2 Follow-ups:**
   - Previously asked/answered questions are excluded so Round 2 never repeats Round 1.
   - Questions ruled out by prior `ask_if` answers (e.g., skipping payment gateway questions when the client selects "No" for online payments) are excluded or hidden dynamically.

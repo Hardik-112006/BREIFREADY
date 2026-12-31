@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from agents.questions import QuestionsAgent, QuestionsInput
 from app.models.project import Project, ProjectRequest
 from app.models.requirement import Question, Requirement, Scenario
+from app.services.analysis import first_round_done
 from app.services.discovery.engine import load_bank, question_index
 from app.services.gemini_service import GeminiService
 
@@ -166,11 +167,11 @@ def generate_adaptive_batch(
     gemini: Optional[GeminiService] = None,
     target_count: int = TARGET_BATCH_SIZE,
 ) -> Dict[str, Any]:
-    """Select up to `target_count` (10) relevant, adaptive MCQs from question_bank.json + project gaps."""
+    """Select up to `target_count` relevant, adaptive MCQs from question_bank.json + project gaps."""
     ctx = _project_context(db, project)
     answered_texts = {q.question_text.strip().lower() for q in ctx["answered"]}
     answered_bank_ids = {q.bank_question_id for q in ctx["answered"] if q.bank_question_id}
-    is_followup_round = len(ctx["answered"]) > 0 or (project.question_round or 0) >= 1
+    is_followup_round = first_round_done(project)
     if is_followup_round:
         answered_bank_ids |= {q.bank_question_id for q in project.questions if q.bank_question_id}
         answered_texts |= {q.question_text.strip().lower() for q in project.questions}
@@ -306,7 +307,7 @@ def generate_adaptive_batch(
     project.followups_sent_at = None
     project.followups_submitted_at = None
     if is_followup_round:
-        project.question_round = max(2, (project.question_round or 1) + (1 if was_submitted or ctx["answered"] else 0))
+        project.question_round = max(2, (project.question_round or 1) + (1 if was_submitted else 0))
     else:
         project.question_round = max(1, project.question_round or 0)
     db.commit()

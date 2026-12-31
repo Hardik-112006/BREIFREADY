@@ -39,6 +39,17 @@ class UserRead(BaseModel):
     updated_at: datetime
 
 
+class FreelancerOption(BaseModel):
+    """What other users may see about a freelancer. No email or account details."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    role: str
+    organization: Optional[str] = None
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"

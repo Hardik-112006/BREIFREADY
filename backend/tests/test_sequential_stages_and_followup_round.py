@@ -84,7 +84,9 @@ def test_sequential_stages_and_mandatory_followup_round_e2e(
     # Round 1: Generate 10 MCQs and send to client
     r1_gen = client.post("/api/questions/generate", headers=free_headers, json={"project_id": pid})
     assert r1_gen.status_code == 200, r1_gen.text
-    r1_items = r1_gen.json()["items"]
+    again = client.post("/api/questions/generate", headers=free_headers, json={"project_id": pid})
+    assert again.json()["question_round"] == 1  # generating twice does not skip the first round
+    r1_items = again.json()["items"]
     assert len(r1_items) == 10
     r1_bank_ids = {q["bank_question_id"] for q in r1_items if q.get("bank_question_id")}
 
@@ -101,7 +103,8 @@ def test_sequential_stages_and_mandatory_followup_round_e2e(
     r2_gen = client.post("/api/questions/generate", headers=free_headers, json={"project_id": pid})
     assert r2_gen.status_code == 200, r2_gen.text
     r2_items = r2_gen.json()["items"]
-    assert len(r2_items) > 0
+    assert 0 < len(r2_items) <= 3  # follow-ups stay within the project limit
+    assert client.post(f"/api/projects/{pid}/step1/verify", headers=free_headers).status_code == 409  # not answered yet
     r2_bank_ids = {q["bank_question_id"] for q in r2_items if q.get("bank_question_id")}
     assert r1_bank_ids.isdisjoint(r2_bank_ids)
 

@@ -29,7 +29,8 @@ from app.services.discovery.service import COMPLETED, answers_of
 from app.services.gemini_service import GeminiService
 
 ANALYSIS, MANUAL = "analysis", "manual"
-FOLLOWUP_LIMIT = 10  # target 10 relevant follow-up questions per batch
+FIRST_ROUND_LIMIT = 10  # main questions, only when the client did not fill in the questionnaire
+FOLLOWUP_LIMIT = 3  # follow-up questions and edge cases together, for the whole project
 
 
 def _rows(db: Session, model, project: Project) -> List[Any]:
@@ -149,13 +150,42 @@ def _kept(db: Session, model, project: Project) -> List[Any]:
     return [row for row in _rows(db, model, project) if row.origin != ANALYSIS]
 
 
+def _first_batch(project: Project) -> Optional[str]:
+    """Batch of the main questions. A completed questionnaire takes its place."""
+    batches = [q.batch_id for q in sorted(project.questions, key=lambda q: q.id) if q.batch_id]
+    if not batches:
+        return None
+    session = project.discovery_session
+    if session is not None and session.status == COMPLETED and batches.count(batches[0]) <= FOLLOWUP_LIMIT:
+        return None
+    return batches[0]
+
+
+def followup_questions(project: Project) -> List[Question]:
+    """Every question except the main ones."""
+    first = _first_batch(project)
+    return [q for q in project.questions if first is None or q.batch_id != first]
+
+
+def first_round_done(project: Project) -> bool:
+    """The client answered the main questions, in the questionnaire or in the first batch."""
+    session, first = project.discovery_session, _first_batch(project)
+    if session is not None and session.status == COMPLETED:
+        return True
+    return first is not None and (
+        project.followups_submitted_at is not None
+        or any(q.batch_id == first and (q.answer_text or "").strip() for q in project.questions)
+    )
+
+
 def _pick_followups(db: Session, project: Project, questions, scenarios) -> tuple:
     """Fill the places that are left: questions first, but keep one for an edge case."""
     asked = {q.question_text.lower() for q in _kept(db, Question, project)}
     decided = {s.title.lower() for s in _kept(db, Scenario, project)}
     questions = [q for q in questions if q.question_text.lower() not in asked]
     scenarios = [s for s in scenarios if s.title.lower() not in decided]
-    room = max(0, 3 - len(asked) - len(decided))
+    kept = sum(q.origin != ANALYSIS for q in followup_questions(project))
+    room = max(0, FOLLOWUP_LIMIT - kept - len(decided))
     questions = questions[:room - 1 if scenarios and room > 1 else room]
     return questions, scenarios[:room - len(questions)]
 
@@ -242,10 +272,16 @@ def validate_requirements(db: Session, project: Project, apply: bool = False) ->
 
 
 def generate_questions(db: Session, project: Project, gemini: GeminiService) -> Dict[str, Any]:
-    """Generate up to 10 relevant adaptive MCQ follow-up questions from question_bank.json + project gaps."""
+    """Up to 10 main questions first, then only the follow-ups that still fit the project limit."""
     from app.services.adaptive_questions import generate_adaptive_batch
 
-    return generate_adaptive_batch(db, project, gemini, target_count=FOLLOWUP_LIMIT)
+    if not first_round_done(project):
+        return generate_adaptive_batch(db, project, gemini, target_count=FIRST_ROUND_LIMIT)
+    kept = sum(q.origin != ANALYSIS for q in followup_questions(project))
+    room = FOLLOWUP_LIMIT - kept - len(project.scenarios)
+    if room <= 0:
+        return {"source": "limit_reached", "question_round": project.question_round, "count": 0, "items": []}
+    return generate_adaptive_batch(db, project, gemini, target_count=room)
 
 
 def generate_scenarios(db: Session, project: Project, gemini: GeminiService) -> Dict[str, Any]:
@@ -259,8 +295,8 @@ def generate_scenarios(db: Session, project: Project, gemini: GeminiService) -> 
     db.commit()
     out = agent.generate_scenarios(payload)
     kept_scenarios = len(_kept(db, Scenario, project))
-    question_count = len(_rows(db, Question, project))
-    room = max(1, 3 - kept_scenarios - min(2, question_count))
+    # One place always stays free for a follow-up question.
+    room = max(0, FOLLOWUP_LIMIT - kept_scenarios - max(1, len(followup_questions(project))))
     rows = _replace_scenarios(db, project, out.scenarios[:room])
     db.commit()
     return {"source": out.source, "ai_error": agent.error, "items": rows}

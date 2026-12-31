@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.auth import UserRead, UserUpdate
+from app.schemas.auth import FreelancerOption, UserRead, UserUpdate
 
 router = APIRouter(prefix="/api/users", tags=["Users (/api/users)"])
 
@@ -33,11 +33,11 @@ def update_current_user(
     return UserRead.model_validate(current_user)
 
 
-@router.get("/freelancers", response_model=List[UserRead])
+@router.get("/freelancers", response_model=List[FreelancerOption])
 def list_freelancers(
     db: Session = Depends(get_db),
     _current_user: User = Depends(get_current_user),
-) -> List[UserRead]:
+) -> List[FreelancerOption]:
     """List active freelancer/developer/agency accounts for client project submission."""
     users = (
         db.query(User)
@@ -45,4 +45,4 @@ def list_freelancers(
         .order_by(User.full_name.asc())
         .all()
     )
-    return [UserRead.model_validate(u) for u in users]
+    return [FreelancerOption.model_validate(u) for u in users]

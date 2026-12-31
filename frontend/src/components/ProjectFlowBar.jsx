@@ -67,8 +67,8 @@ export default function ProjectFlowBar({ projectId }) {
   const remaining = [];
   if (!checklist.has_requirements) remaining.push('Run Requirement Analysis');
   if (!checklist.initial_scenario_tested) remaining.push('Run ScenarioStress');
-  if (!checklist.round1_completed) remaining.push('Complete Initial 10-question round with client');
-  if (!checklist.round2_completed) remaining.push('Complete Follow-up question round with client');
+  if (!checklist.round1_completed) remaining.push('Complete the main questions with the client');
+  if (!checklist.round2_completed) remaining.push('Get the follow-up questions answered (max 3)');
 
   const canVerifyStep1 =
     !stage1Done &&

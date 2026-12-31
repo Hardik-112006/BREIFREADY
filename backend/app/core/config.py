@@ -25,7 +25,8 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "sqlite:///./briefready_dev.db"
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174"
-    FRONTEND_URL: str = "http://localhost:5174"
+    FRONTEND_URL: str = ""
+    VERCEL_PROJECT_PRODUCTION_URL: str = ""  # set by Vercel, without https://
     RESEND_API_KEY: str = ""
     RESET_TOKEN_EXPIRE_MINUTES: int = 30
 
@@ -50,6 +51,15 @@ class Settings(BaseSettings):
     def cors_origins_list(self) -> List[str]:
         """Parse comma-separated CORS origins into a clean list."""
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @property
+    def public_site_url(self) -> str:
+        """Address used in emailed links: the configured one, else the live site, else local."""
+        if self.FRONTEND_URL:
+            return self.FRONTEND_URL.rstrip("/")
+        if self.VERCEL_PROJECT_PRODUCTION_URL:
+            return f"https://{self.VERCEL_PROJECT_PRODUCTION_URL}"
+        return "http://localhost:5174"
 
     @field_validator("DATABASE_URL")
     @classmethod

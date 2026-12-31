@@ -16,7 +16,14 @@ from app.models.feasibility import ApprovedScope, ScopeChange
 from app.models.project import Project
 from app.models.requirement import Question, Requirement, Scenario
 from app.models.user import User
-from app.services.analysis import ANALYSIS as FROM_AI, record_approval, sync_requirement_from_answer
+from app.services.analysis import (
+    ANALYSIS as FROM_AI,
+    FOLLOWUP_LIMIT,
+    first_round_done,
+    followup_questions,
+    record_approval,
+    sync_requirement_from_answer,
+)
 from app.services.discovery import service as discovery
 from app.services.plan import DONE, IN_PROGRESS, is_outdated, is_plan_completed, progress
 
@@ -76,10 +83,17 @@ def stage_gates(project: Project) -> Dict[str, Any]:
     has_requirements = bool(project.requirements)
     initial_scenario_tested = project.scenario_tested_at is not None
     q_round = project.question_round or 0
-    answered_count = sum(bool((q.answer_text or "").strip()) for q in project.questions)
-    round1_completed = (q_round >= 1 and (project.followups_submitted_at is not None or q_round >= 2 or answered_count > 0))
-    round2_completed = q_round >= 2 and (project.followups_submitted_at is not None or answered_count > 0)
-    step1_verified = project.step1_verified_at is not None
+    asked = followup_questions(project)
+    round1_completed = first_round_done(project)
+    # With no place left for another question, answering what was asked is enough.
+    limit_used = len(asked) + len(project.scenarios) >= FOLLOWUP_LIMIT and not _unanswered(project)
+    round2_completed = round1_completed and (
+        (q_round >= 2 and project.followups_submitted_at is not None)
+        or any((q.answer_text or "").strip() for q in asked)
+        or limit_used
+    )
+    # A project that already has a brief is past Step 1, also when it is older than this check.
+    step1_verified = project.step1_verified_at is not None or bool(project.brief_versions)
     s3_done = is_build_unlocked(project)
     return {
         "stage1_done": step1_verified,
@@ -109,9 +123,9 @@ def verify_step1(db: Session, project: Project) -> Project:
     if not checklist["initial_scenario_tested"]:
         missing.append("Run ScenarioStress")
     if not checklist["round1_completed"]:
-        missing.append("Complete Initial 10-question round with client")
+        missing.append("Complete the main questions with the client")
     if not checklist["round2_completed"]:
-        missing.append("Generate and complete the mandatory Follow-up question round with client")
+        missing.append("Generate the follow-up questions and get them answered")
     if missing:
         raise BriefReadyException(
             f"Cannot complete Step 1 yet. Remaining: {'; '.join(missing)}.",

@@ -15,6 +15,9 @@ def send_password_reset_email(to_email: str, reset_url: str) -> None:
     settings = get_settings()
     api_key = (settings.RESEND_API_KEY or "").strip()
     if not api_key:
+        if settings.APP_ENV == "production":  # a reset link in the logs would open the account
+            logger.warning("Password reset email not sent: RESEND_API_KEY is not set.")
+            return
         logger.info("Password reset link for %s: %s", to_email, reset_url)
         return
 

@@ -28,6 +28,8 @@ def test_client_submission_approval_lock_and_delivery_flow(client: TestClient) -
     freelancers = client.get("/api/v1/auth/freelancers", headers=client_headers)
     assert freelancers.status_code == 200
     assert any(f["id"] == freelancer_id for f in freelancers.json())
+    for path in ("/api/v1/auth/freelancers", "/api/users/freelancers"):
+        assert "@" not in client.get(path, headers=client_headers).text  # emails stay private
 
     proj = client.post(
         "/api/v1/projects",

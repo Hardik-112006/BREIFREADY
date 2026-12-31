@@ -76,6 +76,10 @@ export default function QuestionsPage() {
     setGenerating(true);
     try {
       const { data } = await analysisService.generateQuestions(projectId);
+      if (data.source === 'limit_reached') {
+        addToast('This project already has its 3 follow-ups. You can still add a question yourself.', 'info');
+        return;
+      }
       setSentToken('');
       addToast(sourceMessage(data), 'info');
       load();
@@ -134,14 +138,6 @@ export default function QuestionsPage() {
             Open ScenarioStress →
           </Link>
         </div>
-      )}
-      {project?.stage_gates?.stage2_unlocked === false && (
-        <Card className="mb-6 border-amber-300 bg-amber-50">
-          <p className="text-sm font-bold text-navy-900">Stage 02 – Follow-up Questions is Locked</p>
-          <p className="text-xs text-navy-800 mt-1">
-            Complete Stage 01 (Requirement Analysis) first before generating or sending follow-up questions.
-          </p>
-        </Card>
       )}
       {sentToken && (
         <Card className="mb-6" title="On the client page" subtitle="Send this link to your client. It is the same link as before.">
